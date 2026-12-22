@@ -15,19 +15,19 @@ import androidx.room.RoomDatabase
     version = 1,
     exportSchema = true
 )
-abstract class AppDatabase : RoomDatabase() {
+abstract class LibraryDatabase : RoomDatabase() {
 
     abstract fun exerciseDao(): ExerciseDao
 
     companion object {
         @Volatile
-        private var instance: AppDatabase? = null
+        private var instance: LibraryDatabase? = null
 
-        fun getInstance(context: Context): AppDatabase =
+        fun getInstance(context: Context): LibraryDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext,
-                    AppDatabase::class.java,
+                    LibraryDatabase::class.java,
                     "fitnessgo.db"
                 )
                     .createFromAsset("databases/fitnessgo.db")

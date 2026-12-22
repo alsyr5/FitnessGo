@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parent
 APP = ROOT.parent.parent / "app"
 
 DATASET = ROOT / "data" / "exercises.json"
-SCHEMA_DIR = APP / "schemas" / "com.example.fitnessgo.data.AppDatabase"
+SCHEMA_DIR = APP / "schemas" / "com.example.fitnessgo.data.LibraryDatabase"
 OUT = APP / "src" / "main" / "assets" / "databases" / "fitnessgo.db"
 IMAGE_ROOT = APP / "src" / "main" / "assets" / "exercise_images"
 
