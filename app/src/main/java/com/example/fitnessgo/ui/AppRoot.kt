@@ -9,15 +9,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.fitnessgo.ui.list.ExerciseListScreen
 import com.example.fitnessgo.ui.navigation.Routes
 import com.example.fitnessgo.ui.navigation.Tab
+import com.example.fitnessgo.ui.workouts.ProgramDetailScreen
+import com.example.fitnessgo.ui.workouts.ProgramListScreen
+import androidx.navigation.compose.navigation
 
 @Composable
 fun AppRoot() {
@@ -53,18 +59,34 @@ fun AppRoot() {
         NavHost(
             navController = navController,
             startDestination = Tab.Workouts.route,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)
         ) {
             composable(Tab.Progress.route) { Placeholder("Progress") }
-            composable(Tab.Workouts.route) {
-                Placeholder("Workouts") {
-                    Button(onClick = { navController.navigate(Routes.EXERCISES) }) {
-                        Text("Browse exercises")
-                    }
+
+            navigation(startDestination = Routes.PROGRAMS, route = Tab.Workouts.route) {
+                composable(Routes.PROGRAMS) {
+                    ProgramListScreen(
+                        onOpenProgram = { navController.navigate(Routes.program(it)) },
+                        onBrowseExercises = { navController.navigate(Routes.EXERCISES) }
+                    )
                 }
+                composable(
+                    Routes.PROGRAM,
+                    arguments = listOf(navArgument("programId") { type = NavType.LongType })
+                ) {
+                    ProgramDetailScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenWorkout = { navController.navigate(Routes.workout(it)) }
+                    )
+                }
+                composable(
+                    Routes.WORKOUT,
+                    arguments = listOf(navArgument("workoutId") { type = NavType.LongType })
+                ) { Placeholder("Workout editor") }
+                composable(Routes.EXERCISES) { ExerciseListScreen() }
             }
+
             composable(Tab.Profile.route) { Placeholder("Profile") }
-            composable(Routes.EXERCISES) { ExerciseListScreen() }
         }
     }
 }

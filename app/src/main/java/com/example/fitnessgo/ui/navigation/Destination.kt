@@ -14,4 +14,9 @@ enum class Tab(val route: String, val label: String, val icon: ImageVector) {
 
 object Routes {
     const val EXERCISES = "exercises"
+    const val PROGRAMS = "programs"
+    const val PROGRAM = "program/{programId}"
+    const val WORKOUT = "workout/{workoutId}"
+    fun program(id: Long) = "program/$id"
+    fun workout(id: Long) = "workout/$id"
 }
