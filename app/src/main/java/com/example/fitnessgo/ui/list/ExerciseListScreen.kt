@@ -1,8 +1,5 @@
 package com.example.fitnessgo.ui.list
 
-import android.R.attr.onClick
-import android.R.attr.text
-import android.R.attr.top
 import android.util.Log
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
-import com.example.fitnessgo.data.ExerciseListItem
+import com.example.fitnessgo.data.exercises.ExerciseListItem
 
 @Composable
 fun ExerciseListScreen(

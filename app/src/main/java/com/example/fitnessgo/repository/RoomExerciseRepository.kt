@@ -1,15 +1,14 @@
 package com.example.fitnessgo.repository
 
-import android.R.attr.level
-import com.example.fitnessgo.data.*
-import com.example.fitnessgo.repository.ExerciseRepository
+import com.example.fitnessgo.data.exercises.ExerciseListItem
+import com.example.fitnessgo.data.exercises.ExerciseHolder
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class RoomExerciseRepository(private val library: LibraryHolder) : ExerciseRepository {
+class RoomExerciseRepository(private val library: ExerciseHolder) : ExerciseRepository {
 
     override fun search(query: String, level: String?, equipment: String?, muscle: String?): Flow<List<ExerciseListItem>> =
         library.dao.flatMapLatest { it.search(query, level, equipment, muscle)}

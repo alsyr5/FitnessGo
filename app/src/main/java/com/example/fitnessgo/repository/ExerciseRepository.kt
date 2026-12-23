@@ -1,7 +1,7 @@
 package com.example.fitnessgo.repository
 
-import com.example.fitnessgo.data.ExerciseListItem
-import com.example.fitnessgo.data.ExerciseWithDetails
+import com.example.fitnessgo.data.exercises.ExerciseListItem
+import com.example.fitnessgo.data.exercises.ExerciseWithDetails
 import kotlinx.coroutines.flow.Flow
 
 interface ExerciseRepository {

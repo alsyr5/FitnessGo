@@ -1,4 +1,4 @@
-package com.example.fitnessgo.data
+package com.example.fitnessgo.data.exercises
 
 import android.content.Context
 import androidx.room.Database
@@ -15,19 +15,19 @@ import androidx.room.RoomDatabase
     version = 1,
     exportSchema = true
 )
-abstract class LibraryDatabase : RoomDatabase() {
+abstract class ExerciseDatabase : RoomDatabase() {
 
     abstract fun exerciseDao(): ExerciseDao
 
     companion object {
         @Volatile
-        private var instance: LibraryDatabase? = null
+        private var instance: ExerciseDatabase? = null
 
-        fun getInstance(context: Context): LibraryDatabase =
+        fun getInstance(context: Context): ExerciseDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext,
-                    LibraryDatabase::class.java,
+                    ExerciseDatabase::class.java,
                     "fitnessgo.db"
                 )
                     .createFromAsset("databases/fitnessgo.db")

@@ -1,4 +1,4 @@
-package com.example.fitnessgo.data
+package com.example.fitnessgo.data.exercises
 
 import androidx.room.Entity
 import androidx.room.ForeignKey

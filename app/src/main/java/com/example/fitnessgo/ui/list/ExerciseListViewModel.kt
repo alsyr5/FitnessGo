@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.fitnessgo.FitnessGoApp
-import com.example.fitnessgo.data.ExerciseListItem
+import com.example.fitnessgo.data.exercises.ExerciseListItem
 import com.example.fitnessgo.repository.ExerciseRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
