@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.padding
 import androidx.lifecycle.lifecycleScope
 import com.example.fitnessgo.data.LibraryDatabase
+import com.example.fitnessgo.ui.AppRoot
 import com.example.fitnessgo.ui.list.ExerciseListScreen
 import com.example.fitnessgo.ui.theme.FitnessGOTheme
 import kotlinx.coroutines.flow.first
@@ -26,7 +27,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             FitnessGOTheme {
-                Scaffold { innerPadding -> ExerciseListScreen(Modifier.padding(innerPadding)) }
+                AppRoot()
             }
         }
     }
