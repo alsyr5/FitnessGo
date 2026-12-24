@@ -15,6 +15,8 @@ import com.example.fitnessgo.repository.RoomExerciseRepository
 import com.example.fitnessgo.repository.ExerciseRepository
 import com.example.fitnessgo.repository.ProgramRepository
 import com.example.fitnessgo.repository.RoomProgramRepository
+import com.example.fitnessgo.repository.RoomWorkoutRepository
+import com.example.fitnessgo.repository.WorkoutRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -36,4 +38,5 @@ class AppContainer(context: Context) {
     val exerciseRepository: ExerciseRepository = RoomExerciseRepository(exerciseHolder)
     val userDatabase: UserDatabase = Room.databaseBuilder(context, UserDatabase::class.java, "user.db").build()
     val programRepository: ProgramRepository = RoomProgramRepository(userDatabase.programDao())
+    val workoutRepository: WorkoutRepository = RoomWorkoutRepository(userDatabase.programDao())
 }

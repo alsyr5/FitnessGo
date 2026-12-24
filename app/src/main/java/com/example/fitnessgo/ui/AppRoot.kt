@@ -24,14 +24,17 @@ import com.example.fitnessgo.ui.navigation.Tab
 import com.example.fitnessgo.ui.workouts.ProgramDetailScreen
 import com.example.fitnessgo.ui.workouts.ProgramListScreen
 import androidx.navigation.compose.navigation
+import com.example.fitnessgo.ui.detail.ExerciseDetailScreen
+import com.example.fitnessgo.ui.workouts.PickExerciseScreen
+import com.example.fitnessgo.ui.workouts.WorkoutEditorScreen
 
 @Composable
 fun AppRoot() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
-    val showBar = Tab.entries.any { tab -> destination?.hierarchy?.any { it.route == tab.route } == true }
-
+    val isTab = Tab.entries.any { tab -> destination?.hierarchy?.any { it.route == tab.route } == true }
+    val showBar = isTab && destination?.route !in Routes.FOCUS
     Scaffold(
         bottomBar = {
             if (showBar) {
@@ -79,11 +82,37 @@ fun AppRoot() {
                         onOpenWorkout = { navController.navigate(Routes.workout(it)) }
                     )
                 }
+
                 composable(
                     Routes.WORKOUT,
                     arguments = listOf(navArgument("workoutId") { type = NavType.LongType })
-                ) { Placeholder("Workout editor") }
-                composable(Routes.EXERCISES) { ExerciseListScreen() }
+                ) { entry ->
+                    val workoutId = entry.arguments!!.getLong("workoutId")
+                    WorkoutEditorScreen(
+                        onBack = { navController.popBackStack() },
+                        onAddExercise = { navController.navigate(Routes.pick(workoutId)) },
+                        onOpenExercise = { exId, weId -> navController.navigate(Routes.exercise(exId, weId)) }
+                    )
+                }
+                composable(
+                    Routes.PICK,
+                    arguments = listOf(navArgument("workoutId") { type = NavType.LongType })
+                ) {
+                    PickExerciseScreen(
+                        onDone = { navController.popBackStack() },
+                        onOpenDetails = { navController.navigate(Routes.exercise(it)) }
+                    )
+                }
+
+                composable(
+                    Routes.EXERCISE,
+                    arguments = listOf(
+                        navArgument("exerciseId") { type = NavType.StringType },
+                        navArgument("workoutExerciseId") { type = NavType.LongType; defaultValue = -1L }
+                    )
+                ) {
+                    ExerciseDetailScreen(onBack = { navController.popBackStack() })
+                }
             }
 
             composable(Tab.Profile.route) { Placeholder("Profile") }

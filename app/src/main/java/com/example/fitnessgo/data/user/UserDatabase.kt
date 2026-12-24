@@ -7,7 +7,8 @@ import androidx.room.RoomDatabase
 @Database (
     entities = [
         ProgramEntity::class, WorkoutEntity::class, WorkoutExerciseEntity::class,
-        SessionEntity::class, LoggedSetEntity::class, UserProfileEntity::class
+        SessionEntity::class, LoggedSetEntity::class, UserProfileEntity::class,
+        WorkoutSetEntity::class
     ],
     version = 1,
     exportSchema = true

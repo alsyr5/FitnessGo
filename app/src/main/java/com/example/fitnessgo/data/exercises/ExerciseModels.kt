@@ -9,7 +9,7 @@ data class ExerciseListItem(
     val name: String,
     val level: String,
     val equipment: String?,
-    val category: String,
+    val force: String?,
     val thumbPath: String?
 )
 

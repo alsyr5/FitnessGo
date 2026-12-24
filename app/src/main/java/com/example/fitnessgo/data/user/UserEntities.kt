@@ -31,10 +31,8 @@ data class WorkoutEntity(
 @Entity(
     tableName = "workout_exercise",
     foreignKeys = [ForeignKey(
-        entity = WorkoutEntity::class,
-        parentColumns = ["id"],
-        childColumns = ["workoutId"],
-        onDelete = ForeignKey.CASCADE
+        entity = WorkoutEntity::class, parentColumns = ["id"],
+        childColumns = ["workoutId"], onDelete = ForeignKey.CASCADE
     )],
     indices = [Index("workoutId")]
 )
@@ -44,10 +42,23 @@ data class WorkoutExerciseEntity(
     val exerciseId: String,
     val exerciseName: String,
     val isTimed: Boolean,
-    val position: Int,
-    val targetSets: Int,
-    val targetReps: Int? = null,
-    val targetSeconds: Int? = null
+    val position: Int
+)
+
+@Entity(
+    tableName = "workout_set",
+    foreignKeys = [ForeignKey(
+        entity = WorkoutExerciseEntity::class, parentColumns = ["id"],
+        childColumns = ["workoutExerciseId"], onDelete = ForeignKey.CASCADE
+    )],
+    indices = [Index("workoutExerciseId")]
+)
+data class WorkoutSetEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val workoutExerciseId: Long,
+    val setNumber: Int,
+    val target: Int,
+    val targetWeightKg: Double = 0.0
 )
 
 @Entity(tableName = "session")

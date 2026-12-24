@@ -43,6 +43,24 @@ interface ProgramDao {
     @Insert suspend fun insertWorkoutExercise(item: WorkoutExerciseEntity): Long
     @Update suspend fun updateWorkoutExercise(item: WorkoutExerciseEntity)
     @Delete suspend fun deleteWorkoutExercise(item: WorkoutExerciseEntity)
+
+    @Insert suspend fun insertWorkoutSet(set: WorkoutSetEntity): Long
+    @Insert suspend fun insertWorkoutSets(sets: List<WorkoutSetEntity>)
+    @Update suspend fun updateWorkoutSet(set: WorkoutSetEntity)
+    @Delete suspend fun deleteWorkoutSet(set: WorkoutSetEntity)
+
+    @Query("SELECT exerciseId FROM workout_exercise WHERE workoutId = :workoutId")
+    fun observeExerciseIds(workoutId: Long): Flow<List<String>>
+
+    @Query("UPDATE workout_set SET target = :target WHERE id = :id")
+    suspend fun updateSetTarget(id: Long, target: Int)
+
+    @Query("UPDATE workout_set SET targetWeightKg = :kg WHERE id = :id")
+    suspend fun updateSetWeight(id: Long, kg: Double)
+
+    @Transaction
+    @Query("SELECT * FROM workout_exercise WHERE id = :id")
+    fun observeWorkoutExercise(id: Long): Flow<WorkoutExerciseWithSets?>
 }
 
 @Dao

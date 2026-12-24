@@ -3,10 +3,16 @@ package com.example.fitnessgo.data.user
 import androidx.room.Embedded
 import androidx.room.Relation
 
-data class WorkoutWithExercises (
+data class WorkoutExerciseWithSets(
+    @Embedded val exercise: WorkoutExerciseEntity,
+    @Relation(parentColumn = "id", entityColumn = "workoutExerciseId")
+    val sets: List<WorkoutSetEntity>
+)
+
+data class WorkoutWithExercises(
     @Embedded val workout: WorkoutEntity,
-    @Relation(parentColumn = "id", entityColumn = "workoutId")
-    val exercises: List<WorkoutExerciseEntity>
+    @Relation(entity = WorkoutExerciseEntity::class, parentColumn = "id", entityColumn = "workoutId")
+    val exercises: List<WorkoutExerciseWithSets>
 )
 
 data class SessionWithSets(

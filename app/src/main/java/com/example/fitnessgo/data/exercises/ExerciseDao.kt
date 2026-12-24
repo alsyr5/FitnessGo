@@ -13,7 +13,7 @@ interface ExerciseDao {
 
     @Query(
         """
-        SELECT e.id, e.name, e.level, e.equipment, e.category,
+        SELECT e.id, e.name, e.level, e.equipment, e.force,
                (SELECT i.path FROM exercise_images i
                  WHERE i.exerciseId = e.id AND i.position = 0 LIMIT 1) AS thumbPath
         FROM exercises e
