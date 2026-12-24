@@ -6,7 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,6 +22,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.fitnessgo.ui.theme.Sizes
+import com.example.fitnessgo.ui.theme.Spacing
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -28,51 +32,39 @@ import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 import kotlin.math.abs
 
-private val RowHeight = 48.dp
-private val WorkoutDayColor = Color(0xFFFFF59D)
-private val WorkoutDayText = Color(0xFF1C1B1F)
-
 @Composable
 fun CalendarPanel(
-    selected: LocalDate,
-    workoutDates: Set<LocalDate>,
-    collapse: CalendarCollapseState,
-    onSelect: (LocalDate) -> Unit,
-    onShiftMonth: (Long) -> Unit,
-    onShiftWeek: (Long) -> Unit,
-    onToday: () -> Unit,
-    modifier: Modifier = Modifier
+    selected: LocalDate, workoutDates: Set<LocalDate>, collapse: CalendarCollapseState,
+    onSelect: (LocalDate) -> Unit, onShiftMonth: (Long) -> Unit, onShiftWeek: (Long) -> Unit,
+    onToday: () -> Unit, modifier: Modifier = Modifier
 ) {
     val month = YearMonth.from(selected)
     val weeks = remember(month) { buildWeeks(month) }
     val density = LocalDensity.current
     SideEffect {
-        collapse.rangePx = with(density) { (RowHeight * (weeks.size - 1)).toPx() }.coerceAtLeast(1f)
+        collapse.rangePx = with(density) { (Sizes.calendarRow * (weeks.size - 1)).toPx() }.coerceAtLeast(1f)
     }
 
     val fraction = collapse.fraction
     val collapsed = fraction < 0.5f
     val currentCollapsed by rememberUpdatedState(collapsed)
     val selectedWeek = weeks.indexOfFirst { selected in it }.coerceAtLeast(0)
-    val height: Dp = RowHeight * (1f + (weeks.size - 1) * fraction)
-    val yOffset: Dp = -(RowHeight * (selectedWeek * (1f - fraction)))
+    val height: Dp = Sizes.calendarRow * (1f + (weeks.size - 1) * fraction)
+    val yOffset: Dp = -(Sizes.calendarRow * (selectedWeek * (1f - fraction)))
     val today = LocalDate.now()
     val swipeThreshold = with(density) { 56.dp.toPx() }
 
-    Column(modifier.padding(horizontal = 12.dp)) {
+    Column(modifier.padding(horizontal = Spacing.md)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { if (collapsed) onShiftWeek(-1) else onShiftMonth(-1) }) {
-                Text("‹", style = MaterialTheme.typography.headlineSmall)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, if (collapsed) "Previous week" else "Previous month")
             }
             Text(
                 "${month.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${month.year}",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f)
+                style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)
             )
             IconButton(onClick = { if (collapsed) onShiftWeek(1) else onShiftMonth(1) }) {
-                Text("›", style = MaterialTheme.typography.headlineSmall)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, if (collapsed) "Next week" else "Next month")
             }
             TextButton(onClick = onToday) { Text("Today") }
         }
@@ -80,18 +72,13 @@ fun CalendarPanel(
             DayOfWeek.entries.forEach { day ->
                 Text(
                     day.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
-                    modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Modifier.weight(1f), textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
         Box(
-            Modifier
-                .fillMaxWidth()
-                .height(height)
-                .clipToBounds()
+            Modifier.fillMaxWidth().height(height).clipToBounds()
                 .pointerInput(Unit) {
                     var total = 0f
                     detectHorizontalDragGestures(
@@ -109,16 +96,11 @@ fun CalendarPanel(
         ) {
             Column(Modifier.wrapContentHeight(Alignment.Top, unbounded = true).offset(y = yOffset)) {
                 weeks.forEach { week ->
-                    Row(Modifier.fillMaxWidth().height(RowHeight)) {
+                    Row(Modifier.fillMaxWidth().height(Sizes.calendarRow)) {
                         week.forEach { date ->
                             DayCell(
-                                date = date,
-                                inMonth = YearMonth.from(date) == month,
-                                isToday = date == today,
-                                isSelected = date == selected,
-                                hasWorkout = date in workoutDates,
-                                onClick = { onSelect(date) },
-                                modifier = Modifier.weight(1f)
+                                date, YearMonth.from(date) == month, date == today,
+                                date == selected, date in workoutDates, { onSelect(date) }, Modifier.weight(1f)
                             )
                         }
                     }
@@ -130,22 +112,17 @@ fun CalendarPanel(
 
 @Composable
 private fun DayCell(
-    date: LocalDate,
-    inMonth: Boolean,
-    isToday: Boolean,
-    isSelected: Boolean,
-    hasWorkout: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier
+    date: LocalDate, inMonth: Boolean, isToday: Boolean, isSelected: Boolean,
+    hasWorkout: Boolean, onClick: () -> Unit, modifier: Modifier
 ) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = MaterialTheme.shapes.small
     val background = when {
-        hasWorkout -> WorkoutDayColor.copy(alpha = if (inMonth) 1f else 0.45f)
-        inMonth -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+        hasWorkout -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = if (inMonth) 1f else 0.45f)
+        inMonth -> MaterialTheme.colorScheme.surfaceContainerHigh
         else -> Color.Transparent
     }
     val textColor = when {
-        hasWorkout -> WorkoutDayText
+        hasWorkout -> MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = if (inMonth) 1f else 0.45f)
         inMonth -> MaterialTheme.colorScheme.onSurface
         else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
     }
@@ -160,15 +137,13 @@ private fun DayCell(
             .clickable(onClick = onClick)
     ) {
         Text(
-            date.dayOfMonth.toString(),
-            color = textColor,
-            style = MaterialTheme.typography.bodyMedium,
+            date.dayOfMonth.toString(), color = textColor, style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (isToday || isSelected) FontWeight.Bold else FontWeight.Normal
         )
         if (isToday) {
             Box(
                 Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(4.dp).clip(CircleShape)
-                    .background(if (hasWorkout) WorkoutDayText else MaterialTheme.colorScheme.primary)
+                    .background(if (hasWorkout) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.primary)
             )
         }
     }
