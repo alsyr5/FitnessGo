@@ -22,10 +22,21 @@ import com.example.fitnessgo.repository.RoomSessionRepository
 import com.example.fitnessgo.repository.RoomWorkoutRepository
 import com.example.fitnessgo.repository.SessionRepository
 import com.example.fitnessgo.repository.WorkoutRepository
+import com.example.fitnessgo.gateway.DatabaseGenerator
+import com.example.fitnessgo.gateway.DatasetValidator
+import com.example.fitnessgo.gateway.GatewayLog
+import com.example.fitnessgo.gateway.GatewayStateStore
+import com.example.fitnessgo.gateway.GitHubApiClient
+import com.example.fitnessgo.gateway.GitHubPoller
+import com.example.fitnessgo.gateway.LocalGateway
+import com.example.fitnessgo.gateway.ManifestPublisher
+import com.example.fitnessgo.repository.LocalUpdateRepository
+import com.example.fitnessgo.repository.UpdateRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.io.File
 
 class FitnessGoApp : Application() {
     lateinit var container: AppContainer
@@ -48,4 +59,21 @@ class AppContainer(context: Context) {
     val workoutRepository: WorkoutRepository = RoomWorkoutRepository(userDatabase.programDao())
     val sessionRepository: SessionRepository = RoomSessionRepository(userDatabase.sessionDao())
     val activeSessionRepository: ActiveSessionRepository = RoomActiveSessionRepository(userDatabase)
+
+    // Integration gateway: entirely local to this device, no server.
+    private val gatewayDir = File(context.filesDir, "gateway")
+    val gatewayLog = GatewayLog(File(gatewayDir, "gateway.log"))
+    private val gatewayState = GatewayStateStore(context)
+    private val localGateway = LocalGateway(
+        context = context,
+        poller = GitHubPoller(GitHubApiClient(gatewayLog), gatewayLog),
+        validator = DatasetValidator(),
+        generator = DatabaseGenerator(context),
+        publisher = ManifestPublisher(File(gatewayDir, "manifest.json")),
+        state = gatewayState,
+        log = gatewayLog,
+        baselineProvider = { exerciseHolder.baseline() }
+    )
+    val updateRepository: UpdateRepository =
+        LocalUpdateRepository(context, localGateway, exerciseHolder, gatewayLog)
 }

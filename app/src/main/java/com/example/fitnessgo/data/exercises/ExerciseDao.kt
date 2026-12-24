@@ -1,12 +1,41 @@
 package com.example.fitnessgo.data.exercises
 
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ExerciseDao {
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertExercises(exercises: List<ExerciseEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertMuscles(muscles: List<ExerciseMuscleEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertInstructions(instructions: List<ExerciseInstructionEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertImages(images: List<ExerciseImageEntity>)
+
+    @Query("SELECT COUNT(*) FROM exercises WHERE id = :exerciseId")
+    suspend fun countExercise(exerciseId: String): Int
+
+    @Query("DELETE FROM exercise_images WHERE exerciseId = :exerciseId")
+    suspend fun deleteImagesFor(exerciseId: String)
+
+    @Query("DELETE FROM exercise_instructions WHERE exerciseId = :exerciseId")
+    suspend fun deleteInstructionsFor(exerciseId: String)
+
+    @Query("DELETE FROM exercise_muscles WHERE exerciseId = :exerciseId")
+    suspend fun deleteMusclesFor(exerciseId: String)
+
+    @Query("DELETE FROM exercises WHERE id = :exerciseId")
+    suspend fun deleteExercise(exerciseId: String)
 
     @Query("SELECT COUNT(*) FROM exercises")
     suspend fun count(): Int

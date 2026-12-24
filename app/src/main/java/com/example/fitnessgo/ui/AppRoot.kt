@@ -28,6 +28,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.fitnessgo.ui.common.RunningWorkoutViewModel
 import com.example.fitnessgo.ui.detail.ExerciseDetailScreen
 import com.example.fitnessgo.ui.progress.ProgressScreen
+import com.example.fitnessgo.ui.updates.LibraryUpdateScreen
 import com.example.fitnessgo.ui.workouts.PickExerciseScreen
 import com.example.fitnessgo.ui.workouts.WorkoutEditorScreen
 
@@ -130,6 +131,7 @@ fun AppRoot() {
             }
 
             composable(Tab.Profile.route) { Placeholder("Profile") }
+            composable(Tab.Updates.route) { LibraryUpdateScreen() }
             composable(Tab.Progress.route) { ProgressScreen() }
         }
     }

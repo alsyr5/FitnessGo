@@ -5,6 +5,9 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 
+/** Must match the schema generated into the bundled asset and every published update. */
+const val EXERCISE_SCHEMA_VERSION = 1
+
 @Database(
     entities = [
         ExerciseEntity::class,
@@ -12,7 +15,7 @@ import androidx.room.RoomDatabase
         ExerciseInstructionEntity::class,
         ExerciseImageEntity::class
     ],
-    version = 1,
+    version = EXERCISE_SCHEMA_VERSION,
     exportSchema = true
 )
 abstract class ExerciseDatabase : RoomDatabase() {

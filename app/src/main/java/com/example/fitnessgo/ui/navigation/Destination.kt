@@ -5,6 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.fitnessgo.ui.navigation.Routes.PICK
 
@@ -12,6 +13,7 @@ import com.example.fitnessgo.ui.navigation.Routes.PICK
 enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     Progress("progress", "Progress", Icons.Filled.DateRange),
     Workouts("workouts", "Workouts", Icons.Filled.PlayArrow),
+    Updates("updates", "Updates", Icons.Filled.Refresh),
     Profile("profile", "Profile", Icons.Filled.Person)
 }
 
