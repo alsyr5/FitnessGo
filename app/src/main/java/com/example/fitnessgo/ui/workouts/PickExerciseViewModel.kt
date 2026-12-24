@@ -9,16 +9,23 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.fitnessgo.FitnessGoApp
 import com.example.fitnessgo.data.exercises.ExerciseListItem
 import com.example.fitnessgo.repository.NewExercise
+import com.example.fitnessgo.repository.ActiveSessionRepository
 import com.example.fitnessgo.repository.WorkoutRepository
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 class PickExerciseViewModel(
     private val repository: WorkoutRepository,
-    private val workoutId: Long
+    private val active: ActiveSessionRepository,
+    private val workoutId: Long,
+    private val sessionMode: Boolean
 ) : ViewModel() {
 
-    val existing: StateFlow<Set<String>> = repository.observeExerciseIds(workoutId)
+    val existing: StateFlow<Set<String>> = (if (sessionMode) {
+        active.observeActive().map { it?.exercises?.map { e -> e.exercise.exerciseId }?.toSet().orEmpty() }
+    } else {
+        repository.observeExerciseIds(workoutId)
+    })
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     private val _selected = MutableStateFlow<Map<String, ExerciseListItem>>(emptyMap())
@@ -30,10 +37,8 @@ class PickExerciseViewModel(
 
     fun confirm(onDone: () -> Unit) {
         viewModelScope.launch {
-            repository.addExercises(
-                workoutId,
-                _selected.value.values.map { NewExercise(it.id, it.name, it.force == "static") }
-            )
+            val items = _selected.value.values.map { NewExercise(it.id, it.name, it.force == "static") }
+            if (sessionMode) active.addExercises(items) else repository.addExercises(workoutId, items)
             onDone()
         }
     }
@@ -42,8 +47,10 @@ class PickExerciseViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as FitnessGoApp
-                val id = createSavedStateHandle().get<Long>("workoutId")!!
-                PickExerciseViewModel(app.container.workoutRepository, id)
+                val saved = createSavedStateHandle()
+                val id = saved.get<Long>("workoutId")!!
+                val session = saved.get<Boolean>("session") ?: false
+                PickExerciseViewModel(app.container.workoutRepository, app.container.activeSessionRepository, id, session)
             }
         }
     }

@@ -114,6 +114,9 @@ interface SessionDao {
         "GROUP BY s.id ORDER BY s.startedAt"
     )
     fun observeProgress(exerciseId: String, fromDate: String): Flow<List<ExerciseProgressPoint>>
+
+    @Query("DELETE FROM session")
+    suspend fun deleteAllSessions()
 }
 
 @Dao

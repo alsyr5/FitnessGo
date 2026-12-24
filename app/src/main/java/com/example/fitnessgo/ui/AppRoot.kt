@@ -24,13 +24,17 @@ import com.example.fitnessgo.ui.navigation.Tab
 import com.example.fitnessgo.ui.workouts.ProgramDetailScreen
 import com.example.fitnessgo.ui.workouts.ProgramListScreen
 import androidx.navigation.compose.navigation
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.fitnessgo.ui.common.RunningWorkoutViewModel
 import com.example.fitnessgo.ui.detail.ExerciseDetailScreen
+import com.example.fitnessgo.ui.progress.ProgressScreen
 import com.example.fitnessgo.ui.workouts.PickExerciseScreen
 import com.example.fitnessgo.ui.workouts.WorkoutEditorScreen
 
 @Composable
 fun AppRoot() {
     val navController = rememberNavController()
+    val running: RunningWorkoutViewModel = viewModel(factory = RunningWorkoutViewModel.Factory)
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val isTab = Tab.entries.any { tab -> destination?.hierarchy?.any { it.route == tab.route } == true }
@@ -70,7 +74,9 @@ fun AppRoot() {
                 composable(Routes.PROGRAMS) {
                     ProgramListScreen(
                         onOpenProgram = { navController.navigate(Routes.program(it)) },
-                        onBrowseExercises = { navController.navigate(Routes.EXERCISES) }
+                        onBrowseExercises = { navController.navigate(Routes.EXERCISES) },
+                        running = running,
+                        onOpenRunningWorkout = { navController.navigate(Routes.workout(it)) }
                     )
                 }
                 composable(
@@ -79,7 +85,8 @@ fun AppRoot() {
                 ) {
                     ProgramDetailScreen(
                         onBack = { navController.popBackStack() },
-                        onOpenWorkout = { navController.navigate(Routes.workout(it)) }
+                        onOpenWorkout = { navController.navigate(Routes.workout(it)) },
+                        running = running
                     )
                 }
 
@@ -90,13 +97,20 @@ fun AppRoot() {
                     val workoutId = entry.arguments!!.getLong("workoutId")
                     WorkoutEditorScreen(
                         onBack = { navController.popBackStack() },
-                        onAddExercise = { navController.navigate(Routes.pick(workoutId)) },
-                        onOpenExercise = { exId, weId -> navController.navigate(Routes.exercise(exId, weId)) }
+                        onAddExercise = {
+                            val session = running.uiState.value.active?.session?.workoutId == workoutId
+                            navController.navigate(Routes.pick(workoutId, session))
+                        },
+                        onOpenExercise = { exId, weId -> navController.navigate(Routes.exercise(exId, weId)) },
+                        running = running
                     )
                 }
                 composable(
                     Routes.PICK,
-                    arguments = listOf(navArgument("workoutId") { type = NavType.LongType })
+                    arguments = listOf(
+                        navArgument("workoutId") { type = NavType.LongType },
+                        navArgument("session") { type = NavType.BoolType; defaultValue = false }
+                    )
                 ) {
                     PickExerciseScreen(
                         onDone = { navController.popBackStack() },
@@ -116,6 +130,7 @@ fun AppRoot() {
             }
 
             composable(Tab.Profile.route) { Placeholder("Profile") }
+            composable(Tab.Progress.route) { ProgressScreen() }
         }
     }
 }

@@ -16,19 +16,23 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.fitnessgo.data.user.WorkoutEntity
 import com.example.fitnessgo.ui.common.ConfirmDialog
 import com.example.fitnessgo.ui.common.NameDialog
+import com.example.fitnessgo.ui.common.RunningWorkoutViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProgramDetailScreen(
     onBack: () -> Unit,
     onOpenWorkout: (Long) -> Unit,
+    running: RunningWorkoutViewModel,
     viewModel: ProgramDetailViewModel = viewModel(factory = ProgramDetailViewModel.Factory)
 ) {
     val workouts by viewModel.workouts.collectAsStateWithLifecycle()
     val name by viewModel.programName.collectAsStateWithLifecycle()
+    val active = running.uiState.collectAsStateWithLifecycle().value.active
     var creating by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<WorkoutEntity?>(null) }
     var deleting by remember { mutableStateOf<WorkoutEntity?>(null) }
+    var pendingWorkout by remember { mutableStateOf<WorkoutEntity?>(null) }
 
     Scaffold(
         topBar = {
@@ -59,9 +63,14 @@ fun ProgramDetailScreen(
                     ItemCard(
                         title = workout.name,
                         subtitle = "Tap to edit exercises",
-                        onClick = { onOpenWorkout(workout.id) },
+                        onClick = {
+                            if (active == null || active.session.workoutId == workout.id) onOpenWorkout(workout.id)
+                            else pendingWorkout = workout
+                        },
                         onRename = { renaming = workout },
-                        onDelete = { deleting = workout }
+                        onDelete = { deleting = workout },
+                        renameEnabled = active?.session?.workoutId != workout.id,
+                        deleteEnabled = active?.session?.workoutId != workout.id
                     )
                 }
             }
@@ -83,5 +92,18 @@ fun ProgramDetailScreen(
             "Delete",
             onConfirm = { viewModel.delete(w); deleting = null },
             onDismiss = { deleting = null })
+    }
+    pendingWorkout?.let { w ->
+        ConfirmDialog(
+            title = "Switch workout?",
+            message = "Your progress in \"${active?.session?.workoutName.orEmpty()}\" will be lost. \"${w.name}\" will start with a fresh timer.",
+            confirmLabel = "Switch",
+            onConfirm = {
+                pendingWorkout = null
+                running.startWorkout(w.id, w.programId)
+                onOpenWorkout(w.id)
+            },
+            onDismiss = { pendingWorkout = null }
+        )
     }
 }

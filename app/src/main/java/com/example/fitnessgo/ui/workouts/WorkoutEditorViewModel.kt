@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 
 class WorkoutEditorViewModel(
     private val repository: WorkoutRepository,
-    workoutId: Long
+    val workoutId: Long
 ) : ViewModel() {
 
     val workout: StateFlow<WorkoutWithExercises?> = repository.observeWorkout(workoutId)

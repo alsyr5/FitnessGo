@@ -20,10 +20,10 @@ object Routes {
     const val PROGRAMS = "programs"
     const val PROGRAM = "program/{programId}"
     const val WORKOUT = "workout/{workoutId}"
-    const val PICK = "pick/{workoutId}"
+    const val PICK = "pick/{workoutId}?session={session}"
     fun program(id: Long) = "program/$id"
     fun workout(id: Long) = "workout/$id"
-    fun pick(id: Long) = "pick/$id"
+    fun pick(id: Long, session: Boolean = false) = "pick/$id?session=$session"
     const val EXERCISE = "exercise/{exerciseId}?workoutExerciseId={workoutExerciseId}"
     fun exercise(id: String, workoutExerciseId: Long = -1L) = "exercise/${Uri.encode(id)}?workoutExerciseId=$workoutExerciseId"
     val FOCUS = setOf(PICK, EXERCISE)

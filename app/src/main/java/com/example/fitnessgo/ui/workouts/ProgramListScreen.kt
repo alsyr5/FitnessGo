@@ -14,20 +14,29 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.fitnessgo.data.user.ProgramSummary
+import com.example.fitnessgo.domain.formatElapsed
 import com.example.fitnessgo.ui.common.ConfirmDialog
 import com.example.fitnessgo.ui.common.NameDialog
+import com.example.fitnessgo.ui.common.RunningWorkoutViewModel
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.font.FontFamily
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProgramListScreen(
     onOpenProgram: (Long) -> Unit,
     onBrowseExercises: () -> Unit,
+    running: RunningWorkoutViewModel,
+    onOpenRunningWorkout: (Long) -> Unit,
     viewModel: ProgramListViewModel = viewModel(factory = ProgramListViewModel.Factory)
 ) {
     val programs by viewModel.programs.collectAsStateWithLifecycle()
+    val runningState by running.uiState.collectAsStateWithLifecycle()
+    val active = runningState.active
     var creating by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<ProgramSummary?>(null) }
     var deleting by remember { mutableStateOf<ProgramSummary?>(null) }
+    var pendingProgram by remember { mutableStateOf<ProgramSummary?>(null) }
 
     Scaffold(
         topBar = {
@@ -52,11 +61,34 @@ fun ProgramListScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (active != null) {
+                    item(key = "running") {
+                        Row(
+                            Modifier.fillMaxWidth().clickable { onOpenRunningWorkout(active.session.workoutId) }.padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Running", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                Text(active.session.workoutName, style = MaterialTheme.typography.titleMedium)
+                            }
+                            Text(
+                                formatElapsed(runningState.elapsedSeconds * 1_000L),
+                                style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace)
+                            )
+                        }
+                    }
+                }
                 items(programs, key = { it.id }) { program ->
                     ItemCard(
                         title = program.name,
                         subtitle = "${program.workoutCount} workouts",
-                        onClick = { onOpenProgram(program.id) },
+                        onClick = {
+                            if (active != null && active.session.programId != program.id) pendingProgram = program
+                            else {
+                                running.openProgram(program.id)
+                                onOpenProgram(program.id)
+                            }
+                        },
                         onRename = { renaming = program },
                         onDelete = { deleting = program }
                     )
@@ -81,6 +113,19 @@ fun ProgramListScreen(
             onConfirm = { viewModel.delete(p.id); deleting = null },
             onDismiss = { deleting = null })
     }
+    pendingProgram?.let { p ->
+        ConfirmDialog(
+            title = "Switch program?",
+            message = "Your progress in \"${active?.session?.workoutName.orEmpty()}\" will be lost. \"${p.name}\" will become the current program, with no workout running.",
+            confirmLabel = "Switch",
+            onConfirm = {
+                pendingProgram = null
+                running.discardAndSwitchProgram(p.id)
+                onOpenProgram(p.id)
+            },
+            onDismiss = { pendingProgram = null }
+        )
+    }
 }
 
 @Composable
@@ -89,7 +134,9 @@ internal fun ItemCard(
     subtitle: String,
     onClick: () -> Unit,
     onRename: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    renameEnabled: Boolean = true,
+    deleteEnabled: Boolean = true
 ) {
     var menu by remember { mutableStateOf(false) }
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
@@ -101,8 +148,8 @@ internal fun ItemCard(
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More") }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("Rename") }, onClick = { menu = false; onRename() })
-                    DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onDelete() })
+                    DropdownMenuItem(text = { Text("Rename") }, enabled = renameEnabled, onClick = { menu = false; onRename() })
+                    DropdownMenuItem(text = { Text("Delete") }, enabled = deleteEnabled, onClick = { menu = false; onDelete() })
                 }
             }
         }
