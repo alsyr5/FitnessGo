@@ -32,8 +32,7 @@ fun LibraryUpdateScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             Text(
-                "Exercise data updates automatically once a day when this device has internet. " +
-                    "The local gateway checks GitHub and patches only the changed exercises. No server is involved.",
+                "Exercise data updates automatically once a day when this device has internet. ",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             state.error?.let { message ->
@@ -100,8 +99,7 @@ fun LibraryUpdateScreen(
             }
             AppCard(title = "GitHub source") {
                 Text(
-                    "The gateway reads commits and changed files from this repository through the GitHub REST API. " +
-                        "A fork of free-exercise-db works for a live demo.",
+                    "The gateway reads commits and changed files from this repository through the GitHub REST API. ",
                     style = MaterialTheme.typography.bodySmall, color = LocalContentColor.current.copy(alpha = 0.72f)
                 )
                 OutlinedTextField(

@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.Color
 // One emerald/slate palette for both modes: primary for actions, secondary for selection,
 // tertiary for logged activity. Dynamic wallpaper colours are intentionally not used.
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF006C4C), onPrimary = Color(0xFFFFFFFF),
+    primary = Color(0xFF00E1B6), onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFF8CF8C9), onPrimaryContainer = Color(0xFF002116),
     inversePrimary = Color(0xFF6FDCAC),
     secondary = Color(0xFF4D6357), onSecondary = Color(0xFFFFFFFF),

@@ -1,7 +1,6 @@
 package com.example.fitnessgo.gateway
 
 /**
- * Fixed configuration for the on-device gateway. Nothing in here is secret:
  * the public GitHub API is used without a token, which keeps credentials out of the APK.
  */
 object GatewayConfig {
