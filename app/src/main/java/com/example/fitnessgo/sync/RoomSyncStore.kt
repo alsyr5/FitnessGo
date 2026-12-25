@@ -81,7 +81,7 @@ class RoomSyncStore(private val database: UserDatabase) : SyncLocalStore {
         }
         if (syncDao.getState() == null) syncDao.upsertState(SyncStateEntity())
         for (program in programDao.getPrograms()) dirty(SyncTracker.program(program.syncId), program.syncId, program.id)
-        for (session in sessionDao.getSessions()) if (!session.isDemo) {
+        for (session in sessionDao.getSessions()) {
             dirty(SyncTracker.history(session.syncId), session.syncId, session.id)
         }
         if (profileDao.getProfile() != null) dirty(SyncTracker.KEY_PROFILE, "", 1)
@@ -169,7 +169,7 @@ class RoomSyncStore(private val database: UserDatabase) : SyncLocalStore {
         val sessionId = sessionDao.insertSession(SessionEntity(
             workoutId = null, workoutName = document.workoutName, programName = document.programName,
             startedAt = document.startedAt, endedAt = document.endedAt, localDate = document.localDate,
-            syncId = syncId, isDemo = false
+            syncId = syncId
         ))
         for (set in document.sets) sessionDao.insertSet(LoggedSetEntity(
             sessionId = sessionId, exerciseId = set.exerciseId, exerciseName = set.exerciseName, isTimed = set.isTimed,
@@ -239,7 +239,7 @@ class RoomSyncStore(private val database: UserDatabase) : SyncLocalStore {
         val record = syncDao.getRecord(SyncTracker.KEY_ACTIVE)
         val localRun = local?.session?.runId
         val localCompleted = localRun?.let { sessionDao.getSessionBySyncId(it) }
-        if (localCompleted != null && !localCompleted.isDemo) {
+        if (localCompleted != null) {
             // Completion wins over pending edits of the same run, even if history arrives first.
             activeDao.deleteActiveSession()
             syncDao.upsertRecord(clean(SyncTracker.KEY_ACTIVE, localCompleted.syncId, null, record?.revision ?: 0, true, now))

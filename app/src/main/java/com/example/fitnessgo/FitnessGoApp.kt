@@ -12,6 +12,7 @@ import com.example.fitnessgo.auth.GoogleSignInClient
 import com.example.fitnessgo.data.exercises.ExerciseHolder
 import com.example.fitnessgo.data.user.MIGRATION_1_2
 import com.example.fitnessgo.data.user.MIGRATION_2_3
+import com.example.fitnessgo.data.user.MIGRATION_3_4
 import com.example.fitnessgo.data.user.UserDatabase
 import com.example.fitnessgo.repository.ActiveSessionRepository
 import com.example.fitnessgo.repository.ExerciseRepository
@@ -61,7 +62,7 @@ class AppContainer(context: Context) {
     val exerciseRepository by lazy { ExerciseRepository(exerciseHolder) }
     val userDatabase: UserDatabase by lazy {
         Room.databaseBuilder(appContext, UserDatabase::class.java, "user.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
     }
     val profileRepository by lazy { ProfileRepository(userDatabase) }

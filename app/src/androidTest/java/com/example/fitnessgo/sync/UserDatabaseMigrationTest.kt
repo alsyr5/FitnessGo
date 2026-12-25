@@ -4,6 +4,7 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.fitnessgo.data.user.MIGRATION_2_3
+import com.example.fitnessgo.data.user.MIGRATION_3_4
 import com.example.fitnessgo.data.user.UserDatabase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -69,6 +70,59 @@ class UserDatabaseMigrationTest {
         db.close()
     }
 
+    @Test
+    fun migrate3To4RemovesLegacySampleSessionsAndKeepsRealHistory() {
+        helper.createDatabase(TEST_DB_3_4, 3).apply {
+            execSQL(
+                "INSERT INTO session (id, workoutId, workoutName, programName, startedAt, endedAt, localDate, syncId, isDemo) " +
+                    "VALUES (10, 1, 'Push', 'Strength', 100, 200, '2026-12-25', 'real-session', 0)"
+            )
+            execSQL(
+                "INSERT INTO session (id, workoutId, workoutName, programName, startedAt, endedAt, localDate, syncId, isDemo) " +
+                    "VALUES (11, NULL, 'Leg Day', 'Demo program', 300, 400, '2026-12-24', 'legacy-session', 1)"
+            )
+            execSQL(
+                "INSERT INTO logged_set (id, sessionId, exerciseId, exerciseName, isTimed, setNumber, weightKg, reps, seconds, completedAt) " +
+                    "VALUES (1, 10, 'Bench', 'Bench Press', 0, 1, 60.0, 8, 0, 200)"
+            )
+            execSQL(
+                "INSERT INTO logged_set (id, sessionId, exerciseId, exerciseName, isTimed, setNumber, weightKg, reps, seconds, completedAt) " +
+                    "VALUES (2, 11, 'Squat', 'Barbell Squat', 0, 1, 80.0, 8, 0, 400)"
+            )
+            execSQL(
+                "INSERT INTO sync_record (`key`, `syncId`, `localId`, `revision`, `dirty`, `deleted`, `syncedAt`) " +
+                    "VALUES ('history:real-session', 'real-session', 10, 1, 0, 0, 123)"
+            )
+            execSQL(
+                "INSERT INTO sync_record (`key`, `syncId`, `localId`, `revision`, `dirty`, `deleted`, `syncedAt`) " +
+                    "VALUES ('history:legacy-session', 'legacy-session', 11, 1, 0, 0, 123)"
+            )
+            execSQL(
+                "INSERT INTO sync_record (`key`, `syncId`, `localId`, `revision`, `dirty`, `deleted`, `syncedAt`) " +
+                    "VALUES ('profile', '', 1, 1, 0, 0, 123)"
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB_3_4, 4, true, MIGRATION_3_4)
+
+        assertEquals(1L, db.long("SELECT COUNT(*) FROM session"))
+        assertEquals("real-session", db.string("SELECT syncId FROM session WHERE id = 10"))
+        assertEquals(1L, db.long("SELECT COUNT(*) FROM logged_set"))
+        assertEquals(10L, db.long("SELECT sessionId FROM logged_set WHERE id = 1"))
+        assertEquals(2L, db.long("SELECT COUNT(*) FROM sync_record"))
+        assertEquals(0L, db.long("SELECT COUNT(*) FROM sync_record WHERE `key` = 'history:legacy-session'"))
+        assertEquals(1L, db.long("SELECT COUNT(*) FROM sync_record WHERE `key` = 'profile'"))
+
+        val sessionColumns = mutableSetOf<String>()
+        db.query("PRAGMA table_info(`session`)").use { cursor ->
+            val nameIndex = cursor.getColumnIndexOrThrow("name")
+            while (cursor.moveToNext()) sessionColumns += cursor.getString(nameIndex)
+        }
+        assertTrue("isDemo" !in sessionColumns)
+        db.close()
+    }
+
     private fun androidx.sqlite.db.SupportSQLiteDatabase.string(sql: String): String =
         query(sql).use { cursor ->
             assertTrue(cursor.moveToFirst())
@@ -89,5 +143,6 @@ class UserDatabaseMigrationTest {
 
     companion object {
         private const val TEST_DB = "migration-2-3-test"
+        private const val TEST_DB_3_4 = "migration-3-4-test"
     }
 }

@@ -3,21 +3,17 @@ package com.example.fitnessgo.ui.progress
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.fitnessgo.data.user.PeriodSummary
-import com.example.fitnessgo.data.user.SessionDao
 import com.example.fitnessgo.data.user.SessionWithSets
-import com.example.fitnessgo.debug.DemoData
 import com.example.fitnessgo.repository.SessionRepository
 import com.example.fitnessgo.ui.common.fitnessGoViewModelFactory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProgressViewModel(
-    private val sessions: SessionRepository,
-    private val demoDao: SessionDao
+    private val sessions: SessionRepository
 ) : ViewModel() {
 
     private val _selected = MutableStateFlow(LocalDate.now())
@@ -43,12 +39,9 @@ class ProgressViewModel(
     fun shiftWeeks(n: Long) { _selected.update { it.plusWeeks(n) } }
     fun today() { _selected.value = LocalDate.now() }
 
-    fun seedDemo() { viewModelScope.launch { DemoData.seed(demoDao) } }
-    fun clearDemo() { viewModelScope.launch { DemoData.clear(demoDao) } }
-
     companion object {
         val Factory = fitnessGoViewModelFactory { app ->
-            ProgressViewModel(app.container.sessionRepository, app.container.userDatabase.sessionDao())
+            ProgressViewModel(app.container.sessionRepository)
         }
     }
 }

@@ -15,7 +15,7 @@ import com.example.fitnessgo.sync.SyncStateEntity
         CurrentProgramStateEntity::class,
         SyncStateEntity::class, SyncRecordEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class UserDatabase : RoomDatabase() {

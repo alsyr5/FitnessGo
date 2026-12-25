@@ -81,7 +81,6 @@ interface SessionDao {
         "WHERE l.exerciseId = :exerciseId AND s.localdate >= :fromDate GROUP BY s.id ORDER BY s.startedAt")
     fun observeProgress(exerciseId: String, fromDate: String): Flow<List<ExerciseProgressPoint>>
     @Query("DELETE FROM session") suspend fun deleteAllSessions()
-    @Query("DELETE FROM session WHERE isDemo = 1") suspend fun deleteDemoSessions()
 }
 
 @Dao

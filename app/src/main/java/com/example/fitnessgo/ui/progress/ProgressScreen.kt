@@ -30,13 +30,7 @@ fun ProgressScreen(
     val listState = rememberLazyListState()
     val connection = remember(collapse, listState) { collapse.connection(listState) }
 
-    AppScreen(
-        title = "Progress",
-        actions = {
-            AppButton("Demo+", viewModel::seedDemo, primary = false)   // TEMPORARY
-            AppButton("Clear", viewModel::clearDemo, primary = false)  // TEMPORARY
-        }
-    ) { padding ->
+    AppScreen(title = "Progress") { padding ->
         Column(Modifier.padding(padding).nestedScroll(connection)) {
             CloudStatusRow(syncUi.progress, syncViewModel::syncNow)
             CalendarPanel(

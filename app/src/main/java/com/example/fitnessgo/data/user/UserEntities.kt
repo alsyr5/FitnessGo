@@ -32,7 +32,7 @@ data class WorkoutSetEntity(
 data class SessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0, val workoutId: Long?, val workoutName: String, val programName: String,
     val startedAt: Long, val endedAt: Long? = null, val localDate: String,
-    @ColumnInfo(defaultValue = "''") val syncId: String = "", @ColumnInfo(defaultValue = "0") val isDemo: Boolean = false
+    @ColumnInfo(defaultValue = "''") val syncId: String = ""
 )
 
 @Entity(tableName = "logged_set", foreignKeys = [ForeignKey(entity = SessionEntity::class, parentColumns = ["id"],
