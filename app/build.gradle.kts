@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -10,6 +12,16 @@ if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
 
+val releaseSigningProperties = Properties().apply {
+    rootProject.file("keystore.properties").takeIf { it.isFile }?.inputStream()?.use { load(it) }
+}
+
+fun releaseSigningValue(property: String, environment: String): String? =
+    releaseSigningProperties.getProperty(property)?.takeIf { it.isNotBlank() }
+        ?: providers.environmentVariable(environment).orNull?.takeIf { it.isNotBlank() }
+
+val releaseKeystoreFile = releaseSigningValue("storeFile", "ANDROID_KEYSTORE_FILE")
+
 android {
     namespace = "com.example.fitnessgo"
     compileSdk {
@@ -21,13 +33,25 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (releaseKeystoreFile != null) {
+            create("release") {
+                storeFile = rootProject.file(releaseKeystoreFile)
+                storePassword = releaseSigningValue("storePassword", "ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = releaseSigningValue("keyAlias", "ANDROID_KEY_ALIAS")
+                keyPassword = releaseSigningValue("keyPassword", "ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")

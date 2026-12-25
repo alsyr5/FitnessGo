@@ -18,6 +18,10 @@ local.properties
 *.db-wal
 *.db-shm
 /app/google-services.json
+# Local release signing material and generated release bundles
+/.signing
+/keystore.properties
+/dist
 
 # JVM crash logs
 hs_err_pid*.log
