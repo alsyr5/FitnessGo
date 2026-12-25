@@ -131,25 +131,31 @@ class ActiveSessionRepository(private val database: UserDatabase) {
         if (exercises.none { item -> item.sets.any(::isSetRecorded) }) return@withTransaction null
         val snapshot = active.session
         val historySyncId = snapshot.runId.ifBlank { UUID.randomUUID().toString() }
-        val sessionId = sessionDao.insertSession(SessionEntity(
+        val session = SessionEntity(
             workoutId = snapshot.workoutId, workoutName = snapshot.workoutName, programName = snapshot.programName,
             startedAt = snapshot.startedAt, endedAt = now, localDate = snapshot.localDate, syncId = historySyncId
-        ))
+        )
+        val sessionId = sessionDao.insertSession(session)
+        val loggedSets = mutableListOf<LoggedSetEntity>()
         for (item in exercises) {
             var setNumber = 0
             for (set in item.sets) {
                 val actual = set.actualValue ?: continue
-                sessionDao.insertSet(LoggedSetEntity(
+                val loggedSet = LoggedSetEntity(
                     sessionId = sessionId, exerciseId = item.exercise.exerciseId, exerciseName = item.exercise.exerciseName,
                     isTimed = item.exercise.isTimed, setNumber = ++setNumber,
                     weightKg = normalizeActualWeight(set.actualWeightKg) ?: 0.0,
                     reps = if (item.exercise.isTimed) 0 else actual, seconds = if (item.exercise.isTimed) actual else 0, completedAt = now
-                ))
+                )
+                loggedSets += loggedSet.copy(id = sessionDao.insertSet(loggedSet))
             }
         }
         val finalIds = exercises.map { it.exercise.exerciseId }
-        val outcome = CompleteOutcome(sessionId, hasExerciseListChanged(snapshot.baselineExerciseIds, finalIds),
-            buildTemplateOffer(snapshot.workoutId, exercises))
+        val outcome = CompleteOutcome(
+            session = SessionWithSets(session.copy(id = sessionId), loggedSets),
+            templateChanged = hasExerciseListChanged(snapshot.baselineExerciseIds, finalIds),
+            offer = buildTemplateOffer(snapshot.workoutId, exercises)
+        )
         activeDao.deleteActiveSession()
         sync.markDirty(SyncTracker.history(historySyncId), sessionId, historySyncId)
         sync.markActiveDeleted(historySyncId)

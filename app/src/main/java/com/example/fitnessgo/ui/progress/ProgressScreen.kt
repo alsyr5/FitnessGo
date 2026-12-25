@@ -5,13 +5,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.fitnessgo.data.user.LoggedSetEntity
-import com.example.fitnessgo.data.user.SessionWithSets
 import com.example.fitnessgo.ui.common.*
 import com.example.fitnessgo.ui.profile.CloudStatusRow
 import com.example.fitnessgo.ui.profile.SyncViewModel
@@ -61,45 +58,9 @@ fun ProgressScreen(
                 if (sessions.isEmpty()) {
                     item { EmptyState("Rest day", "No workout logged on this day.", Modifier.fillMaxWidth()) }
                 } else {
-                    items(sessions, key = { it.session.id }) { SessionCard(it) }
+                    items(sessions, key = { it.session.id }) { WorkoutSummaryCard(it.toWorkoutSummaryUi()) }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun SessionCard(item: SessionWithSets) {
-    val session = item.session
-    val minutes = session.endedAt?.let { ((it - session.startedAt) / 60_000).toInt() }
-    val meta = listOfNotNull(
-        session.programName.takeIf { it.isNotBlank() }, formatTime(session.startedAt), minutes?.let { "$it min" }
-    )
-        .joinToString(" · ")
-    AppCard(title = session.workoutName, subtitle = meta) {
-        item.sets.groupBy { it.exerciseId }.values.forEach { sets ->
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(sets.first().exerciseName, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    Text(volumeLabel(sets), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                }
-                Text(
-                    sets.joinToString("  ·  ") { setLabel(it) }, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-private fun setLabel(set: LoggedSetEntity) = when {
-    set.isTimed -> "${set.seconds}s"
-    set.weightKg == 0.0 -> "${set.reps} reps"
-    else -> "${formatWeight(set.weightKg)} × ${set.reps}"
-}
-
-private fun volumeLabel(sets: List<LoggedSetEntity>): String {
-    if (sets.first().isTimed) return "${sets.sumOf { it.seconds }} s"
-    val volume = sets.sumOf { it.weightKg * it.reps }
-    return if (volume == 0.0) "${sets.sumOf { it.reps }} reps" else String.format(Locale.getDefault(), "%,.0f kg", volume)
 }

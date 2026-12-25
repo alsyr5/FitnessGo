@@ -5,8 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.fitnessgo.data.user.ActiveSessionWithExercises
 import com.example.fitnessgo.domain.recordedSetCount
 import com.example.fitnessgo.repository.ActiveSessionRepository
-import com.example.fitnessgo.repository.CompleteOutcome
 import com.example.fitnessgo.repository.NewExercise
+import com.example.fitnessgo.repository.TemplateOffer
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +26,12 @@ data class RunningWorkoutUiState(
     val recordedSetCount: Int = 0
 ) {
     val canComplete: Boolean get() = recordedSetCount > 0
+}
+
+/** One popup at a time: the completed summary first, then any save-template prompt. */
+sealed interface WorkoutCompletionPrompt {
+    data class Summary(val summary: WorkoutSummaryUi) : WorkoutCompletionPrompt
+    data class SaveTemplate(val offer: TemplateOffer) : WorkoutCompletionPrompt
 }
 
 /** One activity-scoped state holder shared by the existing Workouts screens. */
@@ -54,8 +60,9 @@ class RunningWorkoutViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), RunningWorkoutUiState())
 
-    private val _templateOffer = MutableStateFlow<CompleteOutcome?>(null)
-    val templateOffer: StateFlow<CompleteOutcome?> = _templateOffer
+    private val _completionPrompt = MutableStateFlow<WorkoutCompletionPrompt?>(null)
+    val completionPrompt: StateFlow<WorkoutCompletionPrompt?> = _completionPrompt
+    private var pendingTemplateOffer: TemplateOffer? = null
 
     fun openProgram(programId: Long) {
         if (uiState.value.active == null) viewModelScope.launch { sessions.setCurrentProgram(programId) }
@@ -81,15 +88,22 @@ class RunningWorkoutViewModel(
     fun complete() {
         if (!uiState.value.canComplete) return
         viewModelScope.launch {
-            val outcome = sessions.complete(System.currentTimeMillis())
-            if (outcome?.templateChanged == true) _templateOffer.value = outcome
+            val outcome = sessions.complete(System.currentTimeMillis()) ?: return@launch
+            pendingTemplateOffer = outcome.offer.takeIf { outcome.templateChanged }
+            _completionPrompt.value = WorkoutCompletionPrompt.Summary(outcome.session.toWorkoutSummaryUi())
         }
     }
 
+    fun dismissSummary() {
+        if (_completionPrompt.value !is WorkoutCompletionPrompt.Summary) return
+        _completionPrompt.value = pendingTemplateOffer?.let(WorkoutCompletionPrompt::SaveTemplate)
+        pendingTemplateOffer = null
+    }
+
     fun answerTemplateOffer(save: Boolean) {
-        val outcome = _templateOffer.value ?: return
-        _templateOffer.value = null
-        if (save) viewModelScope.launch { sessions.applyExerciseListToTemplate(outcome.offer) }
+        val prompt = _completionPrompt.value as? WorkoutCompletionPrompt.SaveTemplate ?: return
+        _completionPrompt.value = null
+        if (save) viewModelScope.launch { sessions.applyExerciseListToTemplate(prompt.offer) }
     }
 
     fun setActualValue(setId: Long, value: Int?) { viewModelScope.launch { sessions.setActualValue(setId, value) } }

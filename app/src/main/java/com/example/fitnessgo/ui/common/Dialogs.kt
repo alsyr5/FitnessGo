@@ -23,13 +23,15 @@ fun ConfirmDialog(
 ) = AppDialog(title, onDismiss, { Text(message) }, confirmLabel, onConfirm = onConfirm, dismissLabel = dismissLabel)
 
 @Composable
-private fun AppDialog(
+internal fun AppDialog(
     title: String, onDismiss: () -> Unit, text: @Composable () -> Unit, confirmLabel: String,
-    confirmEnabled: Boolean = true, onConfirm: () -> Unit, dismissLabel: String = "Cancel"
+    confirmEnabled: Boolean = true, onConfirm: () -> Unit, dismissLabel: String? = "Cancel"
 ) {
     AlertDialog(
         onDismissRequest = onDismiss, title = { Text(title) }, text = text,
         confirmButton = { AppButton(confirmLabel, onConfirm, enabled = confirmEnabled) },
-        dismissButton = { AppButton(dismissLabel, onDismiss, primary = false) }
+        dismissButton = if (dismissLabel != null) {
+            { AppButton(dismissLabel, onDismiss, primary = false) }
+        } else null
     )
 }

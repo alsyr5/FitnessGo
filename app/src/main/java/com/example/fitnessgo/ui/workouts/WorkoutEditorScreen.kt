@@ -21,7 +21,7 @@ fun WorkoutEditorScreen(
 ) {
     val workout by viewModel.workout.collectAsStateWithLifecycle()
     val state by running.uiState.collectAsStateWithLifecycle()
-    val offer by running.templateOffer.collectAsStateWithLifecycle()
+    val completionPrompt by running.completionPrompt.collectAsStateWithLifecycle()
     val runningSession = state.active?.takeIf { it.session.workoutId == viewModel.workoutId }
     val isRunning = runningSession != null
     var confirmCancel by remember { mutableStateOf(false) }
@@ -49,12 +49,16 @@ fun WorkoutEditorScreen(
     if (confirmCancel) ConfirmDialog("Cancel workout?",
         "Your progress in \"${runningSession?.session?.workoutName.orEmpty()}\" will be lost. This workout will not be saved.",
         "Discard", { confirmCancel = false; running.cancel() }, { confirmCancel = false })
-    offer?.takeIf { it.offer.workoutId == viewModel.workoutId }?.let {
-        ConfirmDialog("Save exercise changes?",
-            "Your workout was saved to history. Update \"${workout?.workout?.name.orEmpty()}\" " +
-                "with the new exercise list and order for future sessions?",
-            "Save changes", { running.answerTemplateOffer(true) }, { running.answerTemplateOffer(false) },
-            dismissLabel = "No, history only")
+    when (val prompt = completionPrompt) {
+        is WorkoutCompletionPrompt.Summary -> WorkoutSummaryDialog(prompt.summary, running::dismissSummary)
+        is WorkoutCompletionPrompt.SaveTemplate -> if (prompt.offer.workoutId == viewModel.workoutId) {
+            ConfirmDialog("Save exercise changes?",
+                "Your workout was saved to history. Update \"${workout?.workout?.name.orEmpty()}\" " +
+                    "with the new exercise list and order for future sessions?",
+                "Save changes", { running.answerTemplateOffer(true) }, { running.answerTemplateOffer(false) },
+                dismissLabel = "No, history only")
+        }
+        null -> Unit
     }
 }
 

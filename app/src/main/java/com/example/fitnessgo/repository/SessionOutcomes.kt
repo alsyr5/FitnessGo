@@ -1,5 +1,7 @@
 package com.example.fitnessgo.repository
 
+import com.example.fitnessgo.data.user.SessionWithSets
+
 /** One entry of the final exercise-order snapshot offered after a successful Complete. */
 data class TemplateExerciseItem(
     val exerciseId: String,
@@ -13,7 +15,7 @@ data class TemplateOffer(
 )
 
 data class CompleteOutcome(
-    val sessionId: Long,
+    val session: SessionWithSets,
     val templateChanged: Boolean,
     val offer: TemplateOffer
 )
