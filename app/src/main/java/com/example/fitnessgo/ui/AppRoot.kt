@@ -1,5 +1,7 @@
 package com.example.fitnessgo.ui
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,7 +29,15 @@ fun AppRoot() {
     val destination = nav.currentBackStackEntryAsState().value?.destination
     val tab = Tab.entries.firstOrNull { t -> destination?.hierarchy?.any { it.route == t.route } == true }
     Scaffold(bottomBar = { if (tab != null && destination?.route !in Routes.FOCUS) AppBottomBar(nav, tab) }) { inner ->
-        NavHost(nav, startDestination = Tab.Workouts.route, modifier = Modifier.padding(inner).consumeWindowInsets(inner)) {
+        NavHost(
+            nav,
+            startDestination = Tab.Workouts.route,
+            modifier = Modifier.padding(inner).consumeWindowInsets(inner),
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None },
+        ) {
             navigation(startDestination = Routes.PROGRAMS, route = Tab.Workouts.route) {
                 composable(Routes.PROGRAMS) {
                     ProgramListScreen({ nav.navigate(Routes.program(it)) }, { nav.navigate(Routes.EXERCISES) }, running,
