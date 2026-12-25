@@ -1,14 +1,16 @@
 package com.example.fitnessgo.data.user
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "program")
+@Entity(tableName = "program", indices = [Index(value = ["syncId"], unique = true)])
 data class ProgramEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val name: String
+    val name: String,
+    @ColumnInfo(defaultValue = "''") val syncId: String = ""
 )
 
 @Entity(
@@ -19,13 +21,14 @@ data class ProgramEntity(
         childColumns = ["programId"],
         onDelete = ForeignKey.CASCADE
     )],
-    indices = [Index("programId")]
+    indices = [Index("programId"), Index(value = ["syncId"], unique = true)]
 )
 data class WorkoutEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val programId: Long,
     val name: String,
-    val position: Int
+    val position: Int,
+    @ColumnInfo(defaultValue = "''") val syncId: String = ""
 )
 
 @Entity(
@@ -61,7 +64,7 @@ data class WorkoutSetEntity(
     val targetWeightKg: Double = 0.0
 )
 
-@Entity(tableName = "session")
+@Entity(tableName = "session", indices = [Index(value = ["syncId"], unique = true)])
 data class SessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val workoutId: Long?,
@@ -69,7 +72,9 @@ data class SessionEntity(
     val programName: String,
     val startedAt: Long,
     val endedAt: Long? = null,
-    val localDate: String
+    val localDate: String,
+    @ColumnInfo(defaultValue = "''") val syncId: String = "",
+    @ColumnInfo(defaultValue = "0") val isDemo: Boolean = false
 )
 
 @Entity(

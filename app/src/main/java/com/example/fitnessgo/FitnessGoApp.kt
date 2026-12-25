@@ -12,6 +12,7 @@ import com.example.fitnessgo.auth.GoogleSignInClient
 import com.example.fitnessgo.data.exercises.ExerciseHolder
 import com.example.fitnessgo.data.user.LoggedSetEntity
 import com.example.fitnessgo.data.user.MIGRATION_1_2
+import com.example.fitnessgo.data.user.MIGRATION_2_3
 import com.example.fitnessgo.data.user.ProgramEntity
 import com.example.fitnessgo.data.user.SessionEntity
 import com.example.fitnessgo.data.user.UserDatabase
@@ -22,6 +23,7 @@ import com.example.fitnessgo.repository.RoomActiveSessionRepository
 import com.example.fitnessgo.repository.RoomExerciseRepository
 import com.example.fitnessgo.repository.ExerciseRepository
 import com.example.fitnessgo.repository.ProgramRepository
+import com.example.fitnessgo.repository.ProfileRepository
 import com.example.fitnessgo.repository.RoomProgramRepository
 import com.example.fitnessgo.repository.RoomSessionRepository
 import com.example.fitnessgo.repository.RoomWorkoutRepository
@@ -37,6 +39,8 @@ import com.example.fitnessgo.gateway.LocalGateway
 import com.example.fitnessgo.gateway.ManifestPublisher
 import com.example.fitnessgo.repository.LocalUpdateRepository
 import com.example.fitnessgo.repository.UpdateRepository
+import com.example.fitnessgo.sync.FirestoreSyncGateway
+import com.example.fitnessgo.sync.SyncManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -58,10 +62,11 @@ class AppContainer(context: Context) {
     val exerciseHolder = ExerciseHolder(context)
     val exerciseRepository: ExerciseRepository = RoomExerciseRepository(exerciseHolder)
     val userDatabase: UserDatabase = Room.databaseBuilder(context, UserDatabase::class.java, "user.db")
-        .addMigrations(MIGRATION_1_2)
+        .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
         .build()
-    val programRepository: ProgramRepository = RoomProgramRepository(userDatabase.programDao())
-    val workoutRepository: WorkoutRepository = RoomWorkoutRepository(userDatabase.programDao())
+    val profileRepository = ProfileRepository(userDatabase)
+    val programRepository: ProgramRepository = RoomProgramRepository(userDatabase)
+    val workoutRepository: WorkoutRepository = RoomWorkoutRepository(userDatabase)
     val sessionRepository: SessionRepository = RoomSessionRepository(userDatabase.sessionDao())
     val activeSessionRepository: ActiveSessionRepository = RoomActiveSessionRepository(userDatabase)
 
@@ -86,4 +91,6 @@ class AppContainer(context: Context) {
     val authService: AuthService? = FirebaseAuthService.create(context)
     val googleSignInClient: GoogleSignInClient = CredentialManagerGoogleSignInClient()
     val authServerClientId: String? = GoogleAuthConfig.serverClientId(context)
+    private val syncGateway = FirestoreSyncGateway.create(context)
+    val syncManager = SyncManager(context.applicationContext, userDatabase, authService, syncGateway)
 }

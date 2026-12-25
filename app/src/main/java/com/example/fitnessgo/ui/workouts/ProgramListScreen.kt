@@ -33,41 +33,46 @@ fun ProgramListScreen(
         actions = { TextButton(onBrowseExercises) { Text("Exercises") } },
         floatingActionButton = { AddFab("New program") { creating = true } }
     ) { padding ->
-        if (programs.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                EmptyState("No programs yet", "Tap + to create one, for example \"Push Pull Legs\".")
-            }
-        } else {
-            AppList(Modifier.padding(padding)) {
-                active?.let { session ->
-                    item(key = "running") {
-                        AppCard(onClick = { onOpenRunningWorkout(session.session.workoutId) }) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-                                    Text("Running", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                                    Text(session.session.workoutName, style = MaterialTheme.typography.titleMedium)
-                                }
-                                Text(
-                                    formatElapsed(runningState.elapsedSeconds * 1_000L),
-                                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace)
-                                )
+        AppList(Modifier.padding(padding)) {
+            active?.let { session ->
+                item(key = "running") {
+                    AppCard(onClick = {
+                        if (session.session.workoutId != 0L) onOpenRunningWorkout(session.session.workoutId)
+                    }) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+                                Text("Running", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                Text(session.session.workoutName, style = MaterialTheme.typography.titleMedium)
                             }
+                            Text(
+                                formatElapsed(runningState.elapsedSeconds * 1_000L),
+                                style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace)
+                            )
                         }
                     }
                 }
-                items(programs, key = { it.id }) { program ->
-                    ManageCard(
-                        program.name, countLabel(program.workoutCount, "workout"),
-                        onClick = {
-                            if (active != null && active.session.programId != program.id) pendingProgram = program
-                            else { running.openProgram(program.id); onOpenProgram(program.id) }
-                        },
-                        actions = listOf(
-                            MenuAction("Rename", { renaming = program }),
-                            MenuAction("Delete", { deleting = program })
-                        )
+            }
+            if (programs.isEmpty() && active == null) {
+                item(key = "empty") {
+                    EmptyState(
+                        "No programs yet",
+                        "Tap + to create one, for example \"Push Pull Legs\".",
+                        Modifier.fillMaxWidth()
                     )
                 }
+            }
+            items(programs, key = { it.id }) { program ->
+                ManageCard(
+                    program.name, countLabel(program.workoutCount, "workout"),
+                    onClick = {
+                        if (active != null && active.session.programId != program.id) pendingProgram = program
+                        else { running.openProgram(program.id); onOpenProgram(program.id) }
+                    },
+                    actions = listOf(
+                        MenuAction("Rename", { renaming = program }),
+                        MenuAction("Delete", { deleting = program })
+                    )
+                )
             }
         }
     }

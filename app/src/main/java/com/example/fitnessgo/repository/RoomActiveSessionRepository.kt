@@ -19,13 +19,16 @@ import com.example.fitnessgo.domain.hasExerciseListChanged
 import com.example.fitnessgo.domain.isSetRecorded
 import com.example.fitnessgo.domain.normalizeActualValue
 import com.example.fitnessgo.domain.normalizeActualWeight
+import com.example.fitnessgo.sync.SyncTracker
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.util.UUID
 
 class RoomActiveSessionRepository(private val database: UserDatabase) : ActiveSessionRepository {
     private val activeDao = database.activeSessionDao()
     private val programDao = database.programDao()
     private val sessionDao = database.sessionDao()
+    private val sync = SyncTracker(database.syncDao())
 
     override fun observeActive(): Flow<ActiveSessionWithExercises?> =
         activeDao.observeActive().map { it?.normalized() }
@@ -54,6 +57,7 @@ class RoomActiveSessionRepository(private val database: UserDatabase) : ActiveSe
 
         // Replace any prior running copy (cascade removes its exercises/sets).
         activeDao.deleteActiveSession()
+        val runId = UUID.randomUUID().toString()
         activeDao.insertSession(
             ActiveSessionEntity(
                 id = 1,
@@ -63,7 +67,9 @@ class RoomActiveSessionRepository(private val database: UserDatabase) : ActiveSe
                 workoutName = template.workout.name,
                 startedAt = now,
                 localDate = localDate,
-                baselineExerciseIds = encodeExerciseIds(exercises.map { it.exercise.exerciseId })
+                baselineExerciseIds = encodeExerciseIds(exercises.map { it.exercise.exerciseId }),
+                runId = runId,
+                workoutSyncId = template.workout.syncId
             )
         )
         exercises.forEachIndexed { exerciseIndex, item ->
@@ -92,15 +98,23 @@ class RoomActiveSessionRepository(private val database: UserDatabase) : ActiveSe
             }
         }
         activeDao.upsertCurrentProgram(CurrentProgramStateEntity(programId = programId))
+        sync.markActive(1, runId)
+        sync.markSelection(programId, program.syncId)
         true
     }
 
     override suspend fun setActualValue(setId: Long, value: Int?) {
-        activeDao.updateActualValue(setId, normalizeActualValue(value))
+        database.withTransaction {
+            activeDao.updateActualValue(setId, normalizeActualValue(value))
+            touchActive()
+        }
     }
 
     override suspend fun setActualWeight(setId: Long, kg: Double?) {
-        activeDao.updateActualWeight(setId, normalizeActualWeight(kg))
+        database.withTransaction {
+            activeDao.updateActualWeight(setId, normalizeActualWeight(kg))
+            touchActive()
+        }
     }
 
     override suspend fun addSet(activeExerciseId: Long) {
@@ -119,6 +133,7 @@ class RoomActiveSessionRepository(private val database: UserDatabase) : ActiveSe
                     actualWeightKg = null
                 )
             )
+            touchActive()
         }
     }
 
@@ -127,6 +142,7 @@ class RoomActiveSessionRepository(private val database: UserDatabase) : ActiveSe
             val set = activeDao.getSet(setId) ?: return@withTransaction
             if (activeDao.countSets(set.activeExerciseId) <= 1) return@withTransaction
             activeDao.deleteSet(setId)
+            touchActive()
         }
     }
 
@@ -142,12 +158,16 @@ class RoomActiveSessionRepository(private val database: UserDatabase) : ActiveSe
             val other = exercises[otherIndex]
             activeDao.updateExercise(exercise.copy(position = other.position))
             activeDao.updateExercise(other.copy(position = exercise.position))
+            touchActive()
         }
     }
 
     override suspend fun removeExercise(activeExerciseId: Long) {
         // The foreign key cascade removes the exercise's sets.
-        activeDao.deleteExercise(activeExerciseId)
+        database.withTransaction {
+            activeDao.deleteExercise(activeExerciseId)
+            touchActive()
+        }
     }
 
     override suspend fun addExercises(items: List<NewExercise>) {
@@ -182,11 +202,16 @@ class RoomActiveSessionRepository(private val database: UserDatabase) : ActiveSe
                     }
                 )
             }
+            touchActive()
         }
     }
 
     override suspend fun cancel() {
-        activeDao.deleteActiveSession()
+        database.withTransaction {
+            val runId = activeDao.getSession()?.runId
+            activeDao.deleteActiveSession()
+            if (!runId.isNullOrBlank()) sync.markActiveDeleted(runId)
+        }
     }
 
     override suspend fun complete(now: Long): CompleteOutcome? = database.withTransaction {
@@ -203,6 +228,7 @@ class RoomActiveSessionRepository(private val database: UserDatabase) : ActiveSe
         }
 
         val snapshot = active.session
+        val historySyncId = snapshot.runId.ifBlank { UUID.randomUUID().toString() }
         val sessionId = sessionDao.insertSession(
             SessionEntity(
                 workoutId = snapshot.workoutId,
@@ -210,7 +236,8 @@ class RoomActiveSessionRepository(private val database: UserDatabase) : ActiveSe
                 programName = snapshot.programName,
                 startedAt = snapshot.startedAt,
                 endedAt = now,
-                localDate = snapshot.localDate
+                localDate = snapshot.localDate,
+                syncId = historySyncId
             )
         )
         for (item in exercises) {
@@ -240,7 +267,11 @@ class RoomActiveSessionRepository(private val database: UserDatabase) : ActiveSe
             offer = buildTemplateOffer(snapshot.workoutId, exercises)
         )
         activeDao.deleteActiveSession()
-        activeDao.upsertCurrentProgram(CurrentProgramStateEntity(programId = snapshot.programId))
+        sync.markDirty(SyncTracker.history(historySyncId), sessionId, historySyncId)
+        sync.markActiveDeleted(historySyncId)
+        val currentProgram = programDao.getProgram(snapshot.programId)
+        activeDao.upsertCurrentProgram(CurrentProgramStateEntity(programId = currentProgram?.id))
+        sync.markSelection(currentProgram?.id, currentProgram?.syncId)
         outcome
     }
 
@@ -295,6 +326,10 @@ class RoomActiveSessionRepository(private val database: UserDatabase) : ActiveSe
                     }
                 )
             }
+            val program = programDao.getProgram(template.workout.programId)
+            if (program != null) {
+                sync.markDirty(SyncTracker.program(program.syncId), program.id, program.syncId)
+            }
         }
     }
 
@@ -302,7 +337,14 @@ class RoomActiveSessionRepository(private val database: UserDatabase) : ActiveSe
         database.withTransaction {
             val resolved = programId?.takeIf { programDao.getProgram(it) != null }
             activeDao.upsertCurrentProgram(CurrentProgramStateEntity(programId = resolved))
+            val program = resolved?.let { programDao.getProgram(it) }
+            sync.markSelection(program?.id, program?.syncId)
         }
+    }
+
+    private suspend fun touchActive() {
+        val runId = activeDao.getSession()?.runId ?: return
+        sync.markActive(1, runId)
     }
 
     private fun ActiveSessionWithExercises.normalized(): ActiveSessionWithExercises =

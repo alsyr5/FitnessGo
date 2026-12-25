@@ -19,8 +19,38 @@ interface ProgramDao {
     @Query("SELECT * FROM program WHERE id = :id")
     suspend fun getProgram(id: Long): ProgramEntity?
 
+    @Query("SELECT * FROM program WHERE syncId = :syncId")
+    suspend fun getProgramBySyncId(syncId: String): ProgramEntity?
+
+    @Query("SELECT * FROM program")
+    suspend fun getPrograms(): List<ProgramEntity>
+
     @Query("SELECT * FROM workout WHERE programId = :programId ORDER BY position")
     fun observeWorkouts(programId: Long): Flow<List<WorkoutEntity>>
+
+    @Query("SELECT * FROM workout")
+    suspend fun getWorkouts(): List<WorkoutEntity>
+
+    @Query("SELECT * FROM workout WHERE syncId = :syncId")
+    suspend fun getWorkoutBySyncId(syncId: String): WorkoutEntity?
+
+    @Query("SELECT * FROM workout_exercise")
+    suspend fun getWorkoutExercises(): List<WorkoutExerciseEntity>
+
+    @Query("SELECT * FROM workout_set")
+    suspend fun getWorkoutSets(): List<WorkoutSetEntity>
+
+    @Query("DELETE FROM workout WHERE programId = :programId")
+    suspend fun deleteWorkoutsForProgram(programId: Long)
+
+    @Query("SELECT programId FROM workout WHERE id = :workoutId")
+    suspend fun programIdForWorkout(workoutId: Long): Long?
+
+    @Query("SELECT w.programId FROM workout_exercise we JOIN workout w ON w.id = we.workoutId WHERE we.id = :workoutExerciseId")
+    suspend fun programIdForWorkoutExercise(workoutExerciseId: Long): Long?
+
+    @Query("SELECT w.programId FROM workout_set ws JOIN workout_exercise we ON we.id = ws.workoutExerciseId JOIN workout w ON w.id = we.workoutId WHERE ws.id = :setId")
+    suspend fun programIdForWorkoutSet(setId: Long): Long?
 
     @Query("SELECT COALESCE(MAX(position), -1) +1 FROM workout WHERE programId = :programId")
     suspend fun nextWorkoutPosition(programId: Long): Int
@@ -66,6 +96,15 @@ interface ProgramDao {
 @Dao
 interface SessionDao {
     @Insert suspend fun insertSession(session: SessionEntity): Long
+
+    @Query("SELECT * FROM session WHERE syncId = :syncId")
+    suspend fun getSessionBySyncId(syncId: String): SessionEntity?
+
+    @Query("SELECT * FROM session")
+    suspend fun getSessions(): List<SessionEntity>
+
+    @Query("SELECT * FROM logged_set")
+    suspend fun getLoggedSets(): List<LoggedSetEntity>
 
     @Query("UPDATE session SET endedAt = :endedAt WHERE id = :sessionId")
     suspend fun finishSession(sessionId: Long, endedAt: Long)
@@ -117,12 +156,18 @@ interface SessionDao {
 
     @Query("DELETE FROM session")
     suspend fun deleteAllSessions()
+
+    @Query("DELETE FROM session WHERE isDemo = 1")
+    suspend fun deleteDemoSessions()
 }
 
 @Dao
 interface ProfileDao {
     @Query("SELECT * FROM user_profile WHERE id = 1")
     fun observeProfile(): Flow<UserProfileEntity?>
+
+    @Query("SELECT * FROM user_profile WHERE id = 1")
+    suspend fun getProfile(): UserProfileEntity?
 
     @Upsert suspend fun save(profile: UserProfileEntity)
 }

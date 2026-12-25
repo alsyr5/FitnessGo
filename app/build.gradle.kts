@@ -41,10 +41,24 @@ android {
     buildFeatures {
         compose = true
     }
+    sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
 }
 
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+// Room 2.8.5's migration-test helper serializes schema bundles with the newer
+// kotlinx.serialization ABI. Keep that runtime aligned only for test configurations.
+configurations.configureEach {
+    if (name.contains("AndroidTest")) {
+        resolutionStrategy.force(
+            "org.jetbrains.kotlinx:kotlinx-serialization-core:1.9.0",
+            "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.9.0",
+            "org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0",
+            "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.9.0"
+        )
+    }
 }
 
 dependencies {
@@ -62,6 +76,8 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.googleid)
     implementation(libs.litert.metadata)
     ksp(libs.androidx.room.compiler)
@@ -70,6 +86,7 @@ dependencies {
     testImplementation("org.json:json:20231013")
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)

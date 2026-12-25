@@ -21,6 +21,12 @@ interface ActiveSessionDao {
     @Query("SELECT * FROM active_session WHERE id = 1")
     suspend fun getSession(): ActiveSessionEntity?
 
+    @Query("SELECT programId FROM current_program_state WHERE id = 1")
+    suspend fun getStoredProgramId(): Long?
+
+    @Query("SELECT COUNT(*) FROM current_program_state WHERE id = 1")
+    suspend fun currentProgramRowCount(): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSession(session: ActiveSessionEntity)
 

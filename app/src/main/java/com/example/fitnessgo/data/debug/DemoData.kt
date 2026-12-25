@@ -5,6 +5,7 @@ import com.example.fitnessgo.data.user.SessionDao
 import com.example.fitnessgo.data.user.SessionEntity
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.UUID
 
 object DemoData {
     private class Move(val id: String, val name: String, val base: Double, val timed: Boolean = false)
@@ -35,7 +36,8 @@ object DemoData {
             val sessionId = dao.insertSession(
                 SessionEntity(
                     workoutId = null, workoutName = workoutName, programName = "Demo program",
-                    startedAt = start, endedAt = start + 55 * 60_000L, localDate = date.toString()
+                    startedAt = start, endedAt = start + 55 * 60_000L, localDate = date.toString(),
+                    syncId = UUID.randomUUID().toString(), isDemo = true
                 )
             )
             var clock = start
@@ -58,5 +60,5 @@ object DemoData {
         }
     }
 
-    suspend fun clear(dao: SessionDao) = dao.deleteAllSessions()
+    suspend fun clear(dao: SessionDao) = dao.deleteDemoSessions()
 }

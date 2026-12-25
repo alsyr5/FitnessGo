@@ -4,6 +4,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import androidx.room.ColumnInfo
 
 /**
  * The single (id = 1) running workout copy. Names and ids are snapshots and deliberately have
@@ -18,7 +19,9 @@ data class ActiveSessionEntity(
     val workoutName: String,
     val startedAt: Long,
     val localDate: String,
-    val baselineExerciseIds: String
+    val baselineExerciseIds: String,
+    @ColumnInfo(defaultValue = "''") val runId: String = "",
+    @ColumnInfo(defaultValue = "''") val workoutSyncId: String = ""
 )
 
 @Entity(
