@@ -28,13 +28,15 @@ class LibraryUpdateWorker(
 
         fun schedule(context: Context) {
             val request = PeriodicWorkRequestBuilder<LibraryUpdateWorker>(24, TimeUnit.HOURS)
+                // Daily checks should not compete with the first launch after install.
+                .setInitialDelay(24, TimeUnit.HOURS)
                 .setConstraints(
                     Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
                 )
                 .build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 WORK_NAME,
-                ExistingPeriodicWorkPolicy.UPDATE,
+                ExistingPeriodicWorkPolicy.KEEP,
                 request
             )
         }

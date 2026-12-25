@@ -6,6 +6,8 @@ import com.example.fitnessgo.auth.AuthService
 import com.example.fitnessgo.data.user.UserDatabase
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.Closeable
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -37,6 +39,7 @@ class SyncManager(
     private var listenerUid: String? = null
     private var listener: Closeable? = null
     private val requestedWhileRunning = AtomicBoolean(false)
+    private val syncMutex = Mutex()
 
     val status: StateFlow<SyncUiState> = if (!configured) MutableStateFlow(SyncUiState.Unavailable) else combine(
         authService!!.observeAccount(), database.syncDao().observeState(),
@@ -47,20 +50,30 @@ class SyncManager(
     init {
         if (configured) {
             scope.launch {
+                var resolvedOnce = false
                 status.collect { ui ->
                     val linked = ui as? SyncUiState.Linked
                     if (linked == null) {
                         stopListener()
-                        SyncScheduler.cancel(context)
+                        // SignedOut is also the pre-load value of stateIn. Only a real transition
+                        // away from a linked account should cancel queued/running sync work.
+                        if (resolvedOnce) SyncScheduler.cancel(context)
                     } else if (listenerUid != linked.accountUid) {
                         restartListener(linked.accountUid)
-                        requestSync()
+                        if (StartupSyncPolicy.isDue(linked.pendingCount, linked.lastSyncedAt, System.currentTimeMillis())) {
+                            // Plain enqueue (not requestSync) because this run may already be the
+                            // startup worker; requesting a follow-up would cause a retry loop.
+                            SyncScheduler.enqueueStartup(context)
+                        }
                     }
+                    resolvedOnce = true
                 }
             }
             scope.launch {
                 database.syncDao().observePendingCount().debounce(500).collectLatest { pending ->
-                    if (pending > 0 && status.value is SyncUiState.Linked && !_running.value) requestSync()
+                    if (pending > 0 && status.value is SyncUiState.Linked) {
+                        if (_running.value) requestedWhileRunning.set(true) else requestSync()
+                    }
                 }
             }
         }
@@ -99,13 +112,26 @@ class SyncManager(
         configured && status.value is SyncUiState.Linked &&
             (requestedWhileRunning.getAndSet(false) || database.syncDao().pendingCount() > 0)
 
-    suspend fun runSync(): SyncRunResult {
+    /** WorkManager cold-start entry point: skip redundant full pulls when nothing is pending. */
+    suspend fun runStartupSync(): SyncRunResult {
         val service = authService ?: return SyncRunResult.SKIPPED
-        val activeEngine = engine ?: return SyncRunResult.SKIPPED
         val account = service.observeAccount().first() ?: return SyncRunResult.SKIPPED
-        if (database.syncDao().getState()?.ownerUid != account.uid) return SyncRunResult.SKIPPED
+        val dao = database.syncDao()
+        val state = dao.getState() ?: return SyncRunResult.SKIPPED
+        if (state.ownerUid != account.uid) return SyncRunResult.SKIPPED
+        if (!StartupSyncPolicy.isDue(dao.pendingCount(), state.lastSyncedAt, System.currentTimeMillis())) {
+            return SyncRunResult.SKIPPED
+        }
+        return runSync()
+    }
+
+    suspend fun runSync(): SyncRunResult = syncMutex.withLock {
+        val service = authService ?: return@withLock SyncRunResult.SKIPPED
+        val activeEngine = engine ?: return@withLock SyncRunResult.SKIPPED
+        val account = service.observeAccount().first() ?: return@withLock SyncRunResult.SKIPPED
+        if (database.syncDao().getState()?.ownerUid != account.uid) return@withLock SyncRunResult.SKIPPED
         _running.value = true
-        return try {
+        return@withLock try {
             val result = activeEngine.sync(account.uid)
             if (!result.ownerMatches) SyncRunResult.SKIPPED else {
                 _error.value = null

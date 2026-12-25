@@ -13,25 +13,38 @@ import kotlin.coroutines.resumeWithException
 
 /** Client-only Cloud Firestore gateway. Every path is below users/{authenticated uid}. */
 class FirestoreSyncGateway(private val firestore: FirebaseFirestore) : SyncRemoteGateway {
+    private val recentWrites = RecentRemoteWrites()
+
     private fun user(uid: String): DocumentReference = firestore.collection("users").document(uid)
+    private fun programsPath(uid: String) = "users/$uid/programs"
+    private fun historyPath(uid: String) = "users/$uid/history"
+    private fun statePath(uid: String) = "users/$uid/state"
     private fun programs(uid: String) = user(uid).collection("programs")
     private fun history(uid: String) = user(uid).collection("history")
     private fun state(uid: String) = user(uid).collection("state")
 
     override suspend fun fetchAll(uid: String): RemoteSnapshot {
         try {
-            val programs = programs(uid).get(Source.SERVER).await()
-            val history = history(uid).get(Source.SERVER).await()
-            val profile = state(uid).document("profile").get(Source.SERVER).await()
-            val current = state(uid).document("currentProgram").get(Source.SERVER).await()
-            val active = state(uid).document("activeWorkout").get(Source.SERVER).await()
-            return RemoteSnapshot(
-                programs.documents.mapNotNull { s -> s.data?.let { FirestoreMappings.programFromMap(it) }?.let { s.id to it } },
-                history.documents.mapNotNull { s -> s.data?.let { FirestoreMappings.historyFromMap(it) }?.let { s.id to it } },
-                profile.data?.let { FirestoreMappings.profileFromMap(it) },
-                current.data?.let { FirestoreMappings.currentProgramFromMap(it) },
-                active.data?.let { FirestoreMappings.activeWorkoutFromMap(it) }
-            )
+            return coroutineScope {
+                // These reads are independent; launching them together removes four round trips.
+                val programsRead = async { programs(uid).get(Source.SERVER).await() }
+                val historyRead = async { history(uid).get(Source.SERVER).await() }
+                val profileRead = async { state(uid).document("profile").get(Source.SERVER).await() }
+                val currentRead = async { state(uid).document("currentProgram").get(Source.SERVER).await() }
+                val activeRead = async { state(uid).document("activeWorkout").get(Source.SERVER).await() }
+                val programs = programsRead.await()
+                val history = historyRead.await()
+                val profile = profileRead.await()
+                val current = currentRead.await()
+                val active = activeRead.await()
+                RemoteSnapshot(
+                    programs.documents.mapNotNull { s -> s.data?.let { FirestoreMappings.programFromMap(it) }?.let { s.id to it } },
+                    history.documents.mapNotNull { s -> s.data?.let { FirestoreMappings.historyFromMap(it) }?.let { s.id to it } },
+                    profile.data?.let { FirestoreMappings.profileFromMap(it) },
+                    current.data?.let { FirestoreMappings.currentProgramFromMap(it) },
+                    active.data?.let { FirestoreMappings.activeWorkoutFromMap(it) }
+                )
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: SyncException) {
@@ -44,13 +57,13 @@ class FirestoreSyncGateway(private val firestore: FirebaseFirestore) : SyncRemot
     override suspend fun push(uid: String, write: RemoteWrite) {
         try {
             when (write) {
-                is RemoteWrite.UpsertProgram -> programs(uid).document(write.syncId).set(FirestoreMappings.programToMap(write.document)).await()
-                is RemoteWrite.DeleteProgram -> programs(uid).document(write.syncId).delete().await()
-                is RemoteWrite.UpsertHistory -> history(uid).document(write.syncId).set(FirestoreMappings.historyToMap(write.document)).await()
-                is RemoteWrite.UpsertProfile -> state(uid).document("profile").set(FirestoreMappings.profileToMap(write.document)).await()
-                is RemoteWrite.UpsertCurrentProgram -> state(uid).document("currentProgram").set(FirestoreMappings.currentProgramToMap(write.document)).await()
-                is RemoteWrite.UpsertActiveWorkout -> state(uid).document("activeWorkout").set(FirestoreMappings.activeWorkoutToMap(write.document)).await()
-                is RemoteWrite.DeleteActiveWorkout -> state(uid).document("activeWorkout").delete().await()
+                is RemoteWrite.UpsertProgram -> set(programsPath(uid), programs(uid).document(write.syncId), FirestoreMappings.programToMap(write.document))
+                is RemoteWrite.DeleteProgram -> delete(programsPath(uid), programs(uid).document(write.syncId))
+                is RemoteWrite.UpsertHistory -> set(historyPath(uid), history(uid).document(write.syncId), FirestoreMappings.historyToMap(write.document))
+                is RemoteWrite.UpsertProfile -> set(statePath(uid), state(uid).document("profile"), FirestoreMappings.profileToMap(write.document))
+                is RemoteWrite.UpsertCurrentProgram -> set(statePath(uid), state(uid).document("currentProgram"), FirestoreMappings.currentProgramToMap(write.document))
+                is RemoteWrite.UpsertActiveWorkout -> set(statePath(uid), state(uid).document("activeWorkout"), FirestoreMappings.activeWorkoutToMap(write.document))
+                is RemoteWrite.DeleteActiveWorkout -> delete(statePath(uid), state(uid).document("activeWorkout"))
             }
         } catch (e: CancellationException) {
             throw e
@@ -61,10 +74,36 @@ class FirestoreSyncGateway(private val firestore: FirebaseFirestore) : SyncRemot
 
     override fun observeChanges(uid: String, onChange: () -> Unit): Closeable {
         val registrations = mutableListOf<ListenerRegistration>()
-        registrations += programs(uid).addSnapshotListener { _, e -> if (e == null) onChange() }
-        registrations += history(uid).addSnapshotListener { _, e -> if (e == null) onChange() }
-        registrations += state(uid).addSnapshotListener { _, e -> if (e == null) onChange() }
+        registrations += observeCollection(programs(uid), programsPath(uid), onChange)
+        registrations += observeCollection(history(uid), historyPath(uid), onChange)
+        registrations += observeCollection(state(uid), statePath(uid), onChange)
         return Closeable { registrations.forEach { it.remove() } }
+    }
+
+    private suspend fun set(path: String, document: DocumentReference, data: Map<String, Any?>) {
+        document.set(data).await()
+        recentWrites.recordUpsert(path, document.id, data)
+    }
+
+    private suspend fun delete(path: String, document: DocumentReference) {
+        document.delete().await()
+        recentWrites.recordDelete(path, document.id)
+    }
+
+    private fun observeCollection(collection: Query, path: String, onChange: () -> Unit): ListenerRegistration {
+        val filter = RemoteSnapshotFilter()
+        return collection.addSnapshotListener { snapshot, error ->
+            if (error != null || snapshot == null) return@addSnapshotListener
+            if (snapshot.metadata.hasPendingWrites()) return@addSnapshotListener
+            val view = snapshot.documents.associate { it.id to RemoteFingerprint.of(it.data) }
+            // A cache snapshot never triggers sync, but it lets the first server view be compared
+            // against what this device saw last. Without a cache, that first server view is baseline.
+            if (snapshot.metadata.isFromCache) {
+                filter.onCacheSnapshot(view)
+                return@addSnapshotListener
+            }
+            if (filter.onServerSnapshot(path, view, recentWrites)) onChange()
+        }
     }
 
     companion object {
