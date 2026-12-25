@@ -71,8 +71,12 @@ fun AppRoot() {
                 ) { ExerciseDetailScreen(onBack = { navController.popBackStack() }) }
             }
             composable(Tab.Progress.route) { ProgressScreen() }
-            composable(Tab.Profile.route) { AccountScreen() }
-            composable(Tab.Updates.route) { LibraryUpdateScreen() }
+            composable(Tab.Profile.route) {
+                AccountScreen(onOpenUpdates = { navController.navigate(Routes.UPDATE_SETTINGS) })
+            }
+            composable(Routes.UPDATE_SETTINGS) {
+                LibraryUpdateScreen(onBack = { navController.popBackStack() })
+            }
         }
     }
 }

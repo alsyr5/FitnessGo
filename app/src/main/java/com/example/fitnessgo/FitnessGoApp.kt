@@ -41,6 +41,7 @@ import com.example.fitnessgo.repository.LocalUpdateRepository
 import com.example.fitnessgo.repository.UpdateRepository
 import com.example.fitnessgo.sync.FirestoreSyncGateway
 import com.example.fitnessgo.sync.SyncManager
+import com.example.fitnessgo.updates.LibraryUpdateWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -55,6 +56,7 @@ class FitnessGoApp : Application() {
 
         super.onCreate()
         container = AppContainer(applicationContext)
+        LibraryUpdateWorker.schedule(this)
     }
 }
 

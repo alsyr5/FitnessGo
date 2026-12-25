@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,7 +25,10 @@ import com.example.fitnessgo.ui.theme.Sizes
 import com.example.fitnessgo.ui.theme.Spacing
 
 @Composable
-fun AccountScreen(viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory)) {
+fun AccountScreen(
+    onOpenUpdates: () -> Unit = {},
+    viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory)
+) {
     val syncViewModel: SyncViewModel = viewModel(factory = SyncViewModel.Factory)
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val syncUi by syncViewModel.uiState.collectAsStateWithLifecycle()
@@ -65,6 +69,23 @@ fun AccountScreen(viewModel: ProfileViewModel = viewModel(factory = ProfileViewM
                 onWeightChange = syncViewModel::onWeightChange,
                 onSave = syncViewModel::saveProfile
             )
+            AppCard(onClick = onOpenUpdates) {
+                Text("SETTINGS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Exercise library", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Updates daily when connected",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = "Open exercise library updates"
+                    )
+                }
+            }
             Spacer(Modifier.height(Spacing.sm))
         }
     }

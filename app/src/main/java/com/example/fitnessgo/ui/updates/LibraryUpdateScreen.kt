@@ -26,16 +26,20 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun LibraryUpdateScreen(viewModel: UpdateViewModel = viewModel(factory = UpdateViewModel.Factory)) {
+fun LibraryUpdateScreen(
+    onBack: (() -> Unit)? = null,
+    viewModel: UpdateViewModel = viewModel(factory = UpdateViewModel.Factory)
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    AppScreen(title = "Updates") { padding ->
+    AppScreen(title = "Exercise library", onBack = onBack) { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())
                 .padding(horizontal = Spacing.lg, vertical = Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.md)
         ) {
             Text(
-                "The local gateway on this device checks GitHub for exercise changes and patches only the " +
+                "Exercise data updates automatically once a day when this device has internet. " +
+                    "The local gateway on this device checks GitHub for exercise changes and patches only the " +
                     "exercises that changed. No server is involved.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
