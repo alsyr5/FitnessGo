@@ -15,9 +15,12 @@ object Spacing {
 
 /** Repeated component dimensions that are not spacing steps. */
 object Sizes {
+    val buttonHeight = 48.dp
+    val buttonIcon = 24.dp
+    val avatar = 56.dp
     val exerciseThumbnail = 64.dp
-    val setIndexWidth = 44.dp
-    val setFieldWidth = 88.dp
+    val setIndexWidth = 36.dp
+    val setFieldWidth = 80.dp
     val setFieldPadding = 10.dp
     val fabListClearance = 96.dp
     val calendarRow = 48.dp

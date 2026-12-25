@@ -5,9 +5,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,11 +30,14 @@ fun AppScreen(
             TopAppBar(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    if (onBack != null) IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
+                    if (onBack != null) AppIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
                 },
-                actions = actions
+                actions = {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) { actions() }
+                }
             )
         },
         floatingActionButton = floatingActionButton, bottomBar = bottomBar, content = content
@@ -57,11 +59,6 @@ fun AppList(
 )
 
 @Composable
-fun AddFab(contentDescription: String, onClick: () -> Unit) = FloatingActionButton(onClick = onClick) {
-    Icon(Icons.Filled.Add, contentDescription = contentDescription)
-}
-
-@Composable
 fun EmptyState(title: String, message: String? = null, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.padding(Spacing.xxl),
@@ -81,11 +78,9 @@ fun LoadingState(modifier: Modifier = Modifier) = Box(modifier, contentAlignment
 }
 
 @Composable
-fun LoadingRow(label: String, modifier: Modifier = Modifier, compact: Boolean = false) {
+fun LoadingRow(label: String, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(if (compact) Sizes.inlineSpinner else Sizes.smallSpinner), strokeWidth = 2.dp
-        )
+        CircularProgressIndicator(Modifier.size(Sizes.smallSpinner), strokeWidth = 2.dp)
         Spacer(Modifier.width(Spacing.md))
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

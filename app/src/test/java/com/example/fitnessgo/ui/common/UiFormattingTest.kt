@@ -2,6 +2,7 @@ package com.example.fitnessgo.ui.common
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.ZoneOffset
 
 class UiFormattingTest {
     @Test
@@ -36,5 +37,16 @@ class UiFormattingTest {
         assertEquals("2 workouts", countLabel(2, "workout"))
         assertEquals("1 exercise file", countLabel(1, "exercise file"))
         assertEquals("2 exercise files", countLabel(2, "exercise file"))
+    }
+
+    @Test
+    fun timestampsUseTheRequestedPatternAndZone() {
+        assertEquals("00:00", formatTime(0L, zone = ZoneOffset.UTC))
+        assertEquals("1970-01-01", formatTime(0L, "yyyy-MM-dd", ZoneOffset.UTC))
+        assertEquals(
+            "1970-01-01 00:00",
+            formatTimestamp("1970-01-01T00:00:00Z", "yyyy-MM-dd HH:mm", ZoneOffset.UTC)
+        )
+        assertEquals("not-a-date", formatTimestamp("not-a-date", zone = ZoneOffset.UTC))
     }
 }

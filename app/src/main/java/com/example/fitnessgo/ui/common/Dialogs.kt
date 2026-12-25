@@ -18,17 +18,18 @@ fun NameDialog(
 
 @Composable
 fun ConfirmDialog(
-    title: String, message: String, confirmLabel: String, onConfirm: () -> Unit, onDismiss: () -> Unit
-) = AppDialog(title, onDismiss, { Text(message) }, confirmLabel, onConfirm = onConfirm)
+    title: String, message: String, confirmLabel: String, onConfirm: () -> Unit, onDismiss: () -> Unit,
+    dismissLabel: String = "Cancel"
+) = AppDialog(title, onDismiss, { Text(message) }, confirmLabel, onConfirm = onConfirm, dismissLabel = dismissLabel)
 
 @Composable
 private fun AppDialog(
     title: String, onDismiss: () -> Unit, text: @Composable () -> Unit, confirmLabel: String,
-    confirmEnabled: Boolean = true, onConfirm: () -> Unit
+    confirmEnabled: Boolean = true, onConfirm: () -> Unit, dismissLabel: String = "Cancel"
 ) {
     AlertDialog(
         onDismissRequest = onDismiss, title = { Text(title) }, text = text,
-        confirmButton = { TextButton(onConfirm, enabled = confirmEnabled) { Text(confirmLabel) } },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } }
+        confirmButton = { AppButton(confirmLabel, onConfirm, enabled = confirmEnabled) },
+        dismissButton = { AppButton(dismissLabel, onDismiss, primary = false) }
     )
 }

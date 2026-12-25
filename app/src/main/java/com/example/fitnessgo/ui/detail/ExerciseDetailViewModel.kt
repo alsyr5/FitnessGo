@@ -1,17 +1,14 @@
 package com.example.fitnessgo.ui.detail
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.fitnessgo.FitnessGoApp
 import com.example.fitnessgo.data.exercises.ExerciseWithDetails
 import com.example.fitnessgo.data.user.WorkoutExerciseWithSets
 import com.example.fitnessgo.data.user.WorkoutSetEntity
 import com.example.fitnessgo.repository.ExerciseRepository
 import com.example.fitnessgo.repository.WorkoutRepository
+import com.example.fitnessgo.ui.common.fitnessGoViewModelFactory
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -37,17 +34,12 @@ class ExerciseDetailViewModel(
     fun removeSet(set: WorkoutSetEntity) { viewModelScope.launch { workouts.removeSet(set) } }
 
     companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                val app = this[APPLICATION_KEY] as FitnessGoApp
-                val handle = createSavedStateHandle()
-                ExerciseDetailViewModel(
-                    app.container.exerciseRepository,
-                    app.container.workoutRepository,
-                    handle.get<String>("exerciseId")!!,
-                    handle.get<Long>("workoutExerciseId") ?: -1L
-                )
-            }
+        val Factory = fitnessGoViewModelFactory { app ->
+            val handle = createSavedStateHandle()
+            ExerciseDetailViewModel(
+                app.container.exerciseRepository, app.container.workoutRepository,
+                handle.get<String>("exerciseId")!!, handle.get<Long>("workoutExerciseId") ?: -1L
+            )
         }
     }
 }

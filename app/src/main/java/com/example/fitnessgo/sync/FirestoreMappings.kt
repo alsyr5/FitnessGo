@@ -1,192 +1,88 @@
 package com.example.fitnessgo.sync
 
-/**
- * Plain-map codecs keep Firestore documents inspectable in the console and make the format
- * testable without loading Firebase on the JVM.
- */
+/** Plain-map codecs keep Firestore documents inspectable and testable without Firebase. */
 object FirestoreMappings {
-    fun programToMap(document: ProgramDocument): Map<String, Any?> = mapOf(
-        "schemaVersion" to document.schemaVersion,
-        "name" to document.name,
-        "workouts" to document.workouts.map { workout ->
-            mapOf(
-                "syncId" to workout.syncId,
-                "name" to workout.name,
-                "position" to workout.position,
-                "exercises" to workout.exercises.map { exercise ->
-                    mapOf(
-                        "exerciseId" to exercise.exerciseId,
-                        "exerciseName" to exercise.exerciseName,
-                        "isTimed" to exercise.isTimed,
-                        "position" to exercise.position,
-                        "sets" to exercise.sets.map { set ->
-                            mapOf(
-                                "setNumber" to set.setNumber,
-                                "target" to set.target,
-                                "targetWeightKg" to set.targetWeightKg
-                            )
-                        }
-                    )
-                }
-            )
-        }
+    fun programToMap(d: ProgramDocument) = mapOf(
+        "schemaVersion" to d.schemaVersion, "name" to d.name,
+        "workouts" to d.workouts.map { w -> mapOf(
+            "syncId" to w.syncId, "name" to w.name, "position" to w.position,
+            "exercises" to w.exercises.map { e -> mapOf(
+                "exerciseId" to e.exerciseId, "exerciseName" to e.exerciseName, "isTimed" to e.isTimed,
+                "position" to e.position,
+                "sets" to e.sets.map { mapOf("setNumber" to it.setNumber, "target" to it.target, "targetWeightKg" to it.targetWeightKg) }
+            ) }
+        ) }
     )
 
     fun programFromMap(map: Map<String, Any?>): ProgramDocument {
         requireVersion(map)
-        return ProgramDocument(
-            name = map.string("name"),
-            workouts = map.objects("workouts").map { workout ->
-                WorkoutDocument(
-                    syncId = workout.string("syncId"),
-                    name = workout.string("name"),
-                    position = workout.integer("position"),
-                    exercises = workout.objects("exercises").map { exercise ->
-                        WorkoutExerciseDocument(
-                            exerciseId = exercise.string("exerciseId"),
-                            exerciseName = exercise.string("exerciseName"),
-                            isTimed = exercise.bool("isTimed"),
-                            position = exercise.integer("position"),
-                            sets = exercise.objects("sets").map { set ->
-                                WorkoutSetDocument(
-                                    setNumber = set.integer("setNumber"),
-                                    target = set.integer("target"),
-                                    targetWeightKg = set.number("targetWeightKg")
-                                )
-                            }
-                        )
-                    }
-                )
-            }
-        )
+        return ProgramDocument(map.string("name"), map.objects("workouts").map { w ->
+            WorkoutDocument(w.string("syncId"), w.string("name"), w.integer("position"), w.objects("exercises").map { e ->
+                WorkoutExerciseDocument(e.string("exerciseId"), e.string("exerciseName"), e.bool("isTimed"), e.integer("position"),
+                    e.objects("sets").map { WorkoutSetDocument(it.integer("setNumber"), it.integer("target"), it.number("targetWeightKg")) })
+            })
+        })
     }
 
-    fun historyToMap(document: HistoryDocument): Map<String, Any?> = mapOf(
-        "schemaVersion" to document.schemaVersion,
-        "runId" to document.runId,
-        "workoutName" to document.workoutName,
-        "programName" to document.programName,
-        "startedAt" to document.startedAt,
-        "endedAt" to document.endedAt,
-        "localDate" to document.localDate,
-        "sets" to document.sets.map { set ->
-            mapOf(
-                "exerciseId" to set.exerciseId,
-                "exerciseName" to set.exerciseName,
-                "isTimed" to set.isTimed,
-                "setNumber" to set.setNumber,
-                "weightKg" to set.weightKg,
-                "reps" to set.reps,
-                "seconds" to set.seconds,
-                "completedAt" to set.completedAt
-            )
-        }
+    fun historyToMap(d: HistoryDocument) = mapOf(
+        "schemaVersion" to d.schemaVersion, "runId" to d.runId, "workoutName" to d.workoutName,
+        "programName" to d.programName, "startedAt" to d.startedAt, "endedAt" to d.endedAt, "localDate" to d.localDate,
+        "sets" to d.sets.map { mapOf(
+            "exerciseId" to it.exerciseId, "exerciseName" to it.exerciseName, "isTimed" to it.isTimed,
+            "setNumber" to it.setNumber, "weightKg" to it.weightKg, "reps" to it.reps,
+            "seconds" to it.seconds, "completedAt" to it.completedAt
+        ) }
     )
 
     fun historyFromMap(map: Map<String, Any?>): HistoryDocument {
         requireVersion(map)
-        return HistoryDocument(
-            runId = map.string("runId"),
-            workoutName = map.string("workoutName"),
-            programName = map.string("programName"),
-            startedAt = map.long("startedAt"),
-            endedAt = map.optionalLong("endedAt"),
-            localDate = map.string("localDate"),
-            sets = map.objects("sets").map { set ->
-                LoggedSetDocument(
-                    exerciseId = set.string("exerciseId"),
-                    exerciseName = set.string("exerciseName"),
-                    isTimed = set.bool("isTimed"),
-                    setNumber = set.integer("setNumber"),
-                    weightKg = set.number("weightKg"),
-                    reps = set.integer("reps"),
-                    seconds = set.integer("seconds"),
-                    completedAt = set.long("completedAt")
-                )
-            }
-        )
+        return HistoryDocument(map.string("runId"), map.string("workoutName"), map.string("programName"), map.long("startedAt"),
+            map.optionalLong("endedAt"), map.string("localDate"), map.objects("sets").map {
+                LoggedSetDocument(it.string("exerciseId"), it.string("exerciseName"), it.bool("isTimed"), it.integer("setNumber"),
+                    it.number("weightKg"), it.integer("reps"), it.integer("seconds"), it.long("completedAt"))
+            })
     }
 
-    fun profileToMap(document: ProfileDocument): Map<String, Any?> = mapOf(
-        "schemaVersion" to document.schemaVersion,
-        "heightCm" to document.heightCm,
-        "weightKg" to document.weightKg
-    )
+    fun profileToMap(d: ProfileDocument) =
+        mapOf("schemaVersion" to d.schemaVersion, "heightCm" to d.heightCm, "weightKg" to d.weightKg)
 
     fun profileFromMap(map: Map<String, Any?>): ProfileDocument {
         requireVersion(map)
-        return ProfileDocument(
-            heightCm = map.optionalNumber("heightCm"),
-            weightKg = map.optionalNumber("weightKg")
-        )
+        return ProfileDocument(map.optionalNumber("heightCm"), map.optionalNumber("weightKg"))
     }
 
-    fun currentProgramToMap(document: CurrentProgramDocument): Map<String, Any?> = mapOf(
-        "schemaVersion" to document.schemaVersion,
-        "programSyncId" to document.programSyncId
-    )
+    fun currentProgramToMap(d: CurrentProgramDocument) =
+        mapOf("schemaVersion" to d.schemaVersion, "programSyncId" to d.programSyncId)
 
     fun currentProgramFromMap(map: Map<String, Any?>): CurrentProgramDocument {
         requireVersion(map)
-        return CurrentProgramDocument(programSyncId = map.optionalString("programSyncId"))
+        return CurrentProgramDocument(map.optionalString("programSyncId"))
     }
 
-    fun activeWorkoutToMap(document: ActiveWorkoutDocument): Map<String, Any?> = mapOf(
-        "schemaVersion" to document.schemaVersion,
-        "runId" to document.runId,
-        "programSyncId" to document.programSyncId,
-        "programName" to document.programName,
-        "workoutSyncId" to document.workoutSyncId,
-        "workoutName" to document.workoutName,
-        "startedAt" to document.startedAt,
-        "localDate" to document.localDate,
-        "baselineExerciseIds" to document.baselineExerciseIds,
-        "exercises" to document.exercises.map { exercise ->
-            mapOf(
-                "exerciseId" to exercise.exerciseId,
-                "exerciseName" to exercise.exerciseName,
-                "isTimed" to exercise.isTimed,
-                "position" to exercise.position,
-                "sets" to exercise.sets.map { set ->
-                    mapOf(
-                        "position" to set.position,
-                        "plannedTarget" to set.plannedTarget,
-                        "plannedWeightKg" to set.plannedWeightKg,
-                        "actualValue" to set.actualValue,
-                        "actualWeightKg" to set.actualWeightKg
-                    )
-                }
-            )
-        }
+    fun activeWorkoutToMap(d: ActiveWorkoutDocument) = mapOf(
+        "schemaVersion" to d.schemaVersion, "runId" to d.runId, "programSyncId" to d.programSyncId,
+        "programName" to d.programName, "workoutSyncId" to d.workoutSyncId, "workoutName" to d.workoutName,
+        "startedAt" to d.startedAt, "localDate" to d.localDate, "baselineExerciseIds" to d.baselineExerciseIds,
+        "exercises" to d.exercises.map { e -> mapOf(
+            "exerciseId" to e.exerciseId, "exerciseName" to e.exerciseName, "isTimed" to e.isTimed, "position" to e.position,
+            "sets" to e.sets.map { mapOf(
+                "position" to it.position, "plannedTarget" to it.plannedTarget, "plannedWeightKg" to it.plannedWeightKg,
+                "actualValue" to it.actualValue, "actualWeightKg" to it.actualWeightKg
+            ) }
+        ) }
     )
 
     fun activeWorkoutFromMap(map: Map<String, Any?>): ActiveWorkoutDocument {
         requireVersion(map)
         return ActiveWorkoutDocument(
-            runId = map.string("runId"),
-            programSyncId = map.optionalString("programSyncId"),
-            programName = map.string("programName"),
-            workoutSyncId = map.optionalString("workoutSyncId"),
-            workoutName = map.string("workoutName"),
-            startedAt = map.long("startedAt"),
-            localDate = map.string("localDate"),
-            baselineExerciseIds = map.string("baselineExerciseIds"),
-            exercises = map.objects("exercises").map { exercise ->
-                ActiveExerciseDocument(
-                    exerciseId = exercise.string("exerciseId"),
-                    exerciseName = exercise.string("exerciseName"),
-                    isTimed = exercise.bool("isTimed"),
-                    position = exercise.integer("position"),
-                    sets = exercise.objects("sets").map { set ->
-                        ActiveSetDocument(
-                            position = set.integer("position"),
-                            plannedTarget = set.integer("plannedTarget"),
-                            plannedWeightKg = set.number("plannedWeightKg"),
-                            actualValue = set.optionalInt("actualValue"),
-                            actualWeightKg = set.optionalNumber("actualWeightKg")
-                        )
-                    }
-                )
+            map.string("runId"), map.optionalString("programSyncId"), map.string("programName"),
+            map.optionalString("workoutSyncId"), map.string("workoutName"), map.long("startedAt"), map.string("localDate"),
+            map.string("baselineExerciseIds"), map.objects("exercises").map { e ->
+                ActiveExerciseDocument(e.string("exerciseId"), e.string("exerciseName"), e.bool("isTimed"), e.integer("position"),
+                    e.objects("sets").map {
+                        ActiveSetDocument(it.integer("position"), it.integer("plannedTarget"), it.number("plannedWeightKg"),
+                            it.optionalInt("actualValue"), it.optionalNumber("actualWeightKg"))
+                    })
             }
         )
     }
@@ -198,41 +94,32 @@ object FirestoreMappings {
     }
 
     private fun Map<String, Any?>.string(name: String): String =
-        this[name] as? String ?: throw SyncException.MalformedDocument("Cloud record is missing text field '$name'.")
-
-    private fun Map<String, Any?>.optionalString(name: String): String? =
-        when (val value = this[name]) {
-            null -> null
-            is String -> value
-            else -> throw SyncException.MalformedDocument("Cloud record has an invalid text field '$name'.")
-        }
-
-    private fun Map<String, Any?>.long(name: String): Long = optionalLong(name)
-        ?: throw SyncException.MalformedDocument("Cloud record is missing number field '$name'.")
-
-    private fun Map<String, Any?>.optionalLong(name: String): Long? =
-        optionalNumber(name)?.toLong()
-
-    private fun Map<String, Any?>.integer(name: String): Int = optionalInt(name)
-        ?: throw SyncException.MalformedDocument("Cloud record is missing number field '$name'.")
-
-    private fun Map<String, Any?>.optionalInt(name: String): Int? =
-        optionalNumber(name)?.toInt()
-
-    private fun Map<String, Any?>.number(name: String): Double = optionalNumber(name)
-        ?: throw SyncException.MalformedDocument("Cloud record is missing number field '$name'.")
-
-    private fun Map<String, Any?>.optionalNumber(name: String): Double? =
-        (this[name] as? Number)?.toDouble()
-
+        this[name] as? String ?: invalid("missing text field '$name'")
+    private fun Map<String, Any?>.optionalString(name: String): String? = when (val v = this[name]) {
+        null -> null
+        is String -> v
+        else -> bad("invalid text field '$name'")
+    }
+    private fun Map<String, Any?>.long(name: String): Long =
+        optionalLong(name) ?: invalid("missing number field '$name'")
+    private fun Map<String, Any?>.optionalLong(name: String): Long? = optionalNumber(name)?.toLong()
+    private fun Map<String, Any?>.integer(name: String): Int =
+        optionalInt(name) ?: invalid("missing number field '$name'")
+    private fun Map<String, Any?>.optionalInt(name: String): Int? = optionalNumber(name)?.toInt()
+    private fun Map<String, Any?>.number(name: String): Double =
+        optionalNumber(name) ?: invalid("missing number field '$name'")
+    private fun Map<String, Any?>.optionalNumber(name: String): Double? = (this[name] as? Number)?.toDouble()
     private fun Map<String, Any?>.bool(name: String): Boolean =
-        this[name] as? Boolean ?: throw SyncException.MalformedDocument("Cloud record is missing boolean field '$name'.")
-
+        this[name] as? Boolean ?: invalid("missing boolean field '$name'")
     private fun Map<String, Any?>.objects(name: String): List<Map<String, Any?>> {
-        val value = this[name] as? List<*> ?: throw SyncException.MalformedDocument("Cloud record is missing list '$name'.")
-        return value.map { item ->
+        val value = this[name] as? List<*> ?: invalid("missing list '$name'")
+        return value.map {
             @Suppress("UNCHECKED_CAST")
-            item as? Map<String, Any?> ?: throw SyncException.MalformedDocument("Cloud record has an invalid list '$name'.")
+            it as? Map<String, Any?> ?: bad("invalid list '$name'")
         }
     }
+    private fun invalid(message: String): Nothing =
+        throw SyncException.MalformedDocument("Cloud record is $message.")
+    private fun bad(message: String): Nothing =
+        throw SyncException.MalformedDocument("Cloud record has an $message.")
 }

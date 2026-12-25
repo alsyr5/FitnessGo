@@ -19,14 +19,9 @@ import com.example.fitnessgo.data.user.UserDatabase
 import com.example.fitnessgo.data.user.WorkoutEntity
 import com.example.fitnessgo.data.user.WorkoutExerciseEntity
 import com.example.fitnessgo.repository.ActiveSessionRepository
-import com.example.fitnessgo.repository.RoomActiveSessionRepository
-import com.example.fitnessgo.repository.RoomExerciseRepository
 import com.example.fitnessgo.repository.ExerciseRepository
 import com.example.fitnessgo.repository.ProgramRepository
 import com.example.fitnessgo.repository.ProfileRepository
-import com.example.fitnessgo.repository.RoomProgramRepository
-import com.example.fitnessgo.repository.RoomSessionRepository
-import com.example.fitnessgo.repository.RoomWorkoutRepository
 import com.example.fitnessgo.repository.SessionRepository
 import com.example.fitnessgo.repository.WorkoutRepository
 import com.example.fitnessgo.gateway.DatabaseGenerator
@@ -37,7 +32,6 @@ import com.example.fitnessgo.gateway.GitHubApiClient
 import com.example.fitnessgo.gateway.GitHubPoller
 import com.example.fitnessgo.gateway.LocalGateway
 import com.example.fitnessgo.gateway.ManifestPublisher
-import com.example.fitnessgo.repository.LocalUpdateRepository
 import com.example.fitnessgo.repository.UpdateRepository
 import com.example.fitnessgo.sync.FirestoreSyncGateway
 import com.example.fitnessgo.sync.SyncManager
@@ -62,15 +56,15 @@ class FitnessGoApp : Application() {
 
 class AppContainer(context: Context) {
     val exerciseHolder = ExerciseHolder(context)
-    val exerciseRepository: ExerciseRepository = RoomExerciseRepository(exerciseHolder)
+    val exerciseRepository = ExerciseRepository(exerciseHolder)
     val userDatabase: UserDatabase = Room.databaseBuilder(context, UserDatabase::class.java, "user.db")
         .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
         .build()
     val profileRepository = ProfileRepository(userDatabase)
-    val programRepository: ProgramRepository = RoomProgramRepository(userDatabase)
-    val workoutRepository: WorkoutRepository = RoomWorkoutRepository(userDatabase)
-    val sessionRepository: SessionRepository = RoomSessionRepository(userDatabase.sessionDao())
-    val activeSessionRepository: ActiveSessionRepository = RoomActiveSessionRepository(userDatabase)
+    val programRepository = ProgramRepository(userDatabase)
+    val workoutRepository = WorkoutRepository(userDatabase)
+    val sessionRepository = SessionRepository(userDatabase.sessionDao())
+    val activeSessionRepository = ActiveSessionRepository(userDatabase)
 
     // Integration gateway: entirely local to this device, no server.
     private val gatewayDir = File(context.filesDir, "gateway")
@@ -86,8 +80,7 @@ class AppContainer(context: Context) {
         log = gatewayLog,
         baselineProvider = { exerciseHolder.baseline() }
     )
-    val updateRepository: UpdateRepository =
-        LocalUpdateRepository(context, localGateway, exerciseHolder, gatewayLog)
+    val updateRepository = UpdateRepository(context, localGateway, exerciseHolder, gatewayLog)
 
     // Firebase Authentication is optional. Without generated Firebase resources, it remains inactive.
     val authService: AuthService? = FirebaseAuthService.create(context)

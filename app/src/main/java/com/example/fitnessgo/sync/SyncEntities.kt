@@ -1,8 +1,6 @@
 package com.example.fitnessgo.sync
 
-import androidx.room.Entity
-import androidx.room.Index
-import androidx.room.PrimaryKey
+import androidx.room.*
 
 /**
  * Device-wide cloud-sync ownership and bookkeeping. It deliberately contains no tokens:
@@ -10,10 +8,8 @@ import androidx.room.PrimaryKey
  */
 @Entity(tableName = "sync_state")
 data class SyncStateEntity(
-    @PrimaryKey val id: Int = 1,
-    val ownerUid: String? = null,
-    val unresolvedProgramSyncId: String? = null,
-    val lastSyncedAt: Long? = null
+    @PrimaryKey val id: Int = 1, val ownerUid: String? = null,
+    val unresolvedProgramSyncId: String? = null, val lastSyncedAt: Long? = null
 )
 
 /**
@@ -22,11 +18,6 @@ data class SyncStateEntity(
  */
 @Entity(tableName = "sync_record", indices = [Index("dirty")])
 data class SyncRecordEntity(
-    @PrimaryKey val key: String,
-    val syncId: String,
-    val localId: Long? = null,
-    val revision: Long = 0,
-    val dirty: Boolean = false,
-    val deleted: Boolean = false,
-    val syncedAt: Long? = null
+    @PrimaryKey val key: String, val syncId: String, val localId: Long? = null, val revision: Long = 0,
+    val dirty: Boolean = false, val deleted: Boolean = false, val syncedAt: Long? = null
 )

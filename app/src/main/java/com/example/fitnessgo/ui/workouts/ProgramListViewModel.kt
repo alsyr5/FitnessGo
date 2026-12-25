@@ -1,13 +1,10 @@
 package com.example.fitnessgo.ui.workouts
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.fitnessgo.FitnessGoApp
 import com.example.fitnessgo.data.user.ProgramSummary
 import com.example.fitnessgo.repository.ProgramRepository
+import com.example.fitnessgo.ui.common.fitnessGoViewModelFactory
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -23,11 +20,6 @@ class ProgramListViewModel(private val repository: ProgramRepository) : ViewMode
     fun delete(id: Long) { viewModelScope.launch { repository.deleteProgram(id) } }
 
     companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                val app = this[APPLICATION_KEY] as FitnessGoApp
-                ProgramListViewModel(app.container.programRepository)
-            }
-        }
+        val Factory = fitnessGoViewModelFactory { app -> ProgramListViewModel(app.container.programRepository) }
     }
 }

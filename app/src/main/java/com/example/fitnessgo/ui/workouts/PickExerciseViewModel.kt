@@ -1,16 +1,13 @@
 package com.example.fitnessgo.ui.workouts
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.fitnessgo.FitnessGoApp
 import com.example.fitnessgo.data.exercises.ExerciseListItem
 import com.example.fitnessgo.repository.NewExercise
 import com.example.fitnessgo.repository.ActiveSessionRepository
 import com.example.fitnessgo.repository.WorkoutRepository
+import com.example.fitnessgo.ui.common.fitnessGoViewModelFactory
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -44,14 +41,12 @@ class PickExerciseViewModel(
     }
 
     companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                val app = this[APPLICATION_KEY] as FitnessGoApp
-                val saved = createSavedStateHandle()
-                val id = saved.get<Long>("workoutId")!!
-                val session = saved.get<Boolean>("session") ?: false
-                PickExerciseViewModel(app.container.workoutRepository, app.container.activeSessionRepository, id, session)
-            }
+        val Factory = fitnessGoViewModelFactory { app ->
+            val saved = createSavedStateHandle()
+            PickExerciseViewModel(
+                app.container.workoutRepository, app.container.activeSessionRepository,
+                saved.get<Long>("workoutId")!!, saved.get<Boolean>("session") ?: false
+            )
         }
     }
 }

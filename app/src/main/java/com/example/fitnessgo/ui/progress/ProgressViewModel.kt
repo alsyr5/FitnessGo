@@ -1,16 +1,13 @@
 package com.example.fitnessgo.ui.progress
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.fitnessgo.FitnessGoApp
 import com.example.fitnessgo.data.user.PeriodSummary
 import com.example.fitnessgo.data.user.SessionDao
 import com.example.fitnessgo.data.user.SessionWithSets
 import com.example.fitnessgo.debug.DemoData
 import com.example.fitnessgo.repository.SessionRepository
+import com.example.fitnessgo.ui.common.fitnessGoViewModelFactory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -50,11 +47,8 @@ class ProgressViewModel(
     fun clearDemo() { viewModelScope.launch { DemoData.clear(demoDao) } }
 
     companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                val app = this[APPLICATION_KEY] as FitnessGoApp
-                ProgressViewModel(app.container.sessionRepository, app.container.userDatabase.sessionDao())
-            }
+        val Factory = fitnessGoViewModelFactory { app ->
+            ProgressViewModel(app.container.sessionRepository, app.container.userDatabase.sessionDao())
         }
     }
 }

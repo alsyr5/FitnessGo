@@ -1,11 +1,7 @@
 package com.example.fitnessgo.ui.common
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.fitnessgo.FitnessGoApp
 import com.example.fitnessgo.data.user.ActiveSessionWithExercises
 import com.example.fitnessgo.domain.recordedSetCount
 import com.example.fitnessgo.repository.ActiveSessionRepository
@@ -105,11 +101,6 @@ class RunningWorkoutViewModel(
     fun addExercises(items: List<NewExercise>) { viewModelScope.launch { sessions.addExercises(items) } }
 
     companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                val app = this[APPLICATION_KEY] as FitnessGoApp
-                RunningWorkoutViewModel(app.container.activeSessionRepository)
-            }
-        }
+        val Factory = fitnessGoViewModelFactory { app -> RunningWorkoutViewModel(app.container.activeSessionRepository) }
     }
 }

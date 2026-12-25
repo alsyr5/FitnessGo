@@ -16,8 +16,6 @@ import com.example.fitnessgo.ui.common.*
 import com.example.fitnessgo.ui.profile.CloudStatusRow
 import com.example.fitnessgo.ui.profile.SyncViewModel
 import com.example.fitnessgo.ui.theme.Spacing
-import java.time.Instant
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -38,8 +36,8 @@ fun ProgressScreen(
     AppScreen(
         title = "Progress",
         actions = {
-            TextButton(viewModel::seedDemo) { Text("Demo+") }   // TEMPORARY
-            TextButton(viewModel::clearDemo) { Text("Clear") }  // TEMPORARY
+            AppButton("Demo+", viewModel::seedDemo, primary = false)   // TEMPORARY
+            AppButton("Clear", viewModel::clearDemo, primary = false)  // TEMPORARY
         }
     ) { padding ->
         Column(Modifier.padding(padding).nestedScroll(connection)) {
@@ -70,20 +68,15 @@ fun ProgressScreen(
     }
 }
 
-private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
-
 @Composable
 private fun SessionCard(item: SessionWithSets) {
     val session = item.session
-    val start = Instant.ofEpochMilli(session.startedAt).atZone(ZoneId.systemDefault()).toLocalTime()
     val minutes = session.endedAt?.let { ((it - session.startedAt) / 60_000).toInt() }
-    val meta = listOfNotNull(session.programName.takeIf { it.isNotBlank() }, start.format(timeFormat), minutes?.let { "$it min" })
+    val meta = listOfNotNull(
+        session.programName.takeIf { it.isNotBlank() }, formatTime(session.startedAt), minutes?.let { "$it min" }
+    )
         .joinToString(" · ")
-    AppCard {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-            Text(session.workoutName, style = MaterialTheme.typography.titleMedium)
-            Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+    AppCard(title = session.workoutName, subtitle = meta) {
         item.sets.groupBy { it.exerciseId }.values.forEach { sets ->
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

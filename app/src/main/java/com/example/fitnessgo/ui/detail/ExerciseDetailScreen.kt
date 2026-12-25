@@ -54,7 +54,7 @@ fun ExerciseDetailScreen(
                 }
 
                 workoutExercise?.let { exercise ->
-                    SectionCard(title = "Your sets") {
+                    AppCard(title = "Your sets") {
                         SetTable(
                             exercise.sets.map { it.toEditableSet() }, exercise.exercise.isTimed,
                             onWeight = { id, kg -> viewModel.setWeight(id, kg ?: 0.0) },
@@ -70,7 +70,7 @@ fun ExerciseDetailScreen(
                 val primary = detail.muscles.filter { it.isPrimary }.joinToString { it.muscle }
                 val secondary = detail.muscles.filter { !it.isPrimary }.joinToString { it.muscle }
                 if (facts.isNotEmpty() || primary.isNotEmpty() || secondary.isNotEmpty()) {
-                    SectionCard(title = "Overview") {
+                    AppCard(title = "Overview") {
                         if (facts.isNotEmpty()) {
                             Text(
                                 facts.joinToString(" • "), style = MaterialTheme.typography.bodyMedium,
@@ -87,7 +87,7 @@ fun ExerciseDetailScreen(
                     }
                 }
 
-                SectionCard(title = "Instructions") {
+                AppCard(title = "Instructions") {
                     detail.instructions.sortedBy { it.stepIndex }.forEachIndexed { index, step ->
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                             Text("${index + 1}.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)

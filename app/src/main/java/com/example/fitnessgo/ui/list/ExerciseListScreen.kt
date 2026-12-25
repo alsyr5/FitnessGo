@@ -44,7 +44,7 @@ fun ExerciseListScreen(
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
         ) {
             Text(countLabel(state.items.size, "exercise"), style = MaterialTheme.typography.labelLarge)
-            TextButton(viewModel::clearFilters) { Text("Clear") }
+            AppButton("Clear", viewModel::clearFilters, primary = false)
         }
         if (state.items.isEmpty()) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
@@ -67,7 +67,7 @@ fun ExerciseListScreen(
 private fun FilterDropdown(label: String, options: List<String>, selected: String?, onSelected: (String?) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton({ expanded = true }) { Text(selected ?: label, maxLines = 1) }
+        AppButton(selected ?: label, { expanded = true }, primary = false)
         DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem({ Text("All") }, { onSelected(null); expanded = false })
             options.forEach { option -> DropdownMenuItem({ Text(option) }, { onSelected(option); expanded = false }) }
@@ -79,15 +79,11 @@ private fun FilterDropdown(label: String, options: List<String>, selected: Strin
 private fun ExerciseRow(item: ExerciseListItem, selection: ExerciseSelection?, onOpenDetails: () -> Unit) {
     val locked = selection != null && item.id in selection.lockedIds
     val selected = selection != null && item.id in selection.selectedIds
-    val container = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
     AppCard(
         Modifier.alpha(if (locked) 0.5f else 1f),
         onClick = { if (selection != null) selection.onToggle(item) else onOpenDetails() },
-        enabled = !locked, verticalArrangement = Arrangement.Top, contentPadding = PaddingValues(Spacing.xs),
-        colors = CardDefaults.cardColors(
-            containerColor = container, disabledContainerColor = container,
-            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        enabled = !locked, tone = if (selected) CardTone.Accent else CardTone.Surface,
+        contentPadding = PaddingValues(Spacing.xs)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             ExerciseImage(item.thumbPath, item.name, Modifier.size(Sizes.exerciseThumbnail))
@@ -100,7 +96,7 @@ private fun ExerciseRow(item: ExerciseListItem, selection: ExerciseSelection?, o
                 )
             }
             if (selection != null) {
-                IconButton(onOpenDetails) { Icon(Icons.Filled.Info, contentDescription = "Details") }
+                AppIconButton(Icons.Filled.Info, "Details", onOpenDetails)
                 Checkbox(selected || locked, null)
             }
         }

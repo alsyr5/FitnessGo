@@ -5,7 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.fitnessgo.data.user.UserDatabase
 import com.example.fitnessgo.repository.ProfileRepository
-import com.example.fitnessgo.repository.RoomProgramRepository
+import com.example.fitnessgo.repository.ProgramRepository
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -111,7 +111,7 @@ class RoomSyncStoreInstrumentedTest {
 
     @Test
     fun localRepositoryWritesCreatePendingMetadataAndDeletionTombstones() = runBlocking {
-        val programs = RoomProgramRepository(database)
+        val programs = ProgramRepository(database)
         val id = programs.createProgram("My Routine")
         val program = database.programDao().getProgram(id)!!
         val created = database.syncDao().getRecord(SyncTracker.program(program.syncId))!!

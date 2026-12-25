@@ -1,14 +1,11 @@
 package com.example.fitnessgo.ui.workouts
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.fitnessgo.FitnessGoApp
 import com.example.fitnessgo.data.user.*
 import com.example.fitnessgo.repository.WorkoutRepository
+import com.example.fitnessgo.ui.common.fitnessGoViewModelFactory
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -36,12 +33,8 @@ class WorkoutEditorViewModel(
     }
 
     companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                val app = this[APPLICATION_KEY] as FitnessGoApp
-                val id = createSavedStateHandle().get<Long>("workoutId")!!
-                WorkoutEditorViewModel(app.container.workoutRepository, id)
-            }
+        val Factory = fitnessGoViewModelFactory { app ->
+            WorkoutEditorViewModel(app.container.workoutRepository, createSavedStateHandle().get<Long>("workoutId")!!)
         }
     }
 }

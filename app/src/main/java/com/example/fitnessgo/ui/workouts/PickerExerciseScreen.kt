@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.fitnessgo.ui.common.AppButton
 import com.example.fitnessgo.ui.common.AppScreen
 import com.example.fitnessgo.ui.common.countLabel
 import com.example.fitnessgo.ui.list.ExerciseListScreen
@@ -30,11 +31,10 @@ fun PickExerciseScreen(
         onBack = onDone,
         bottomBar = {
             Surface(tonalElevation = 3.dp) {
-                Button(
-                    onClick = { viewModel.confirm(onDone) },
-                    enabled = selected.isNotEmpty(),
-                    modifier = Modifier.fillMaxWidth().padding(Spacing.lg)
-                ) { Text(label) }
+                AppButton(
+                    label, { viewModel.confirm(onDone) }, Modifier.fillMaxWidth().padding(Spacing.lg),
+                    enabled = selected.isNotEmpty()
+                )
             }
         }
     ) { padding ->

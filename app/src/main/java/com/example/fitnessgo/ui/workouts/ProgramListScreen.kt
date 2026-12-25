@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,26 +29,24 @@ fun ProgramListScreen(
 
     AppScreen(
         title = "Programs",
-        actions = { TextButton(onBrowseExercises) { Text("Exercises") } },
-        floatingActionButton = { AddFab("New program") { creating = true } }
+        actions = { AppButton("Exercises", onBrowseExercises, primary = false) },
+        floatingActionButton = { AppFab({ creating = true }, "New program") }
     ) { padding ->
         AppList(Modifier.padding(padding)) {
             active?.let { session ->
                 item(key = "running") {
-                    AppCard(onClick = {
-                        if (session.session.workoutId != 0L) onOpenRunningWorkout(session.session.workoutId)
-                    }) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-                                Text("Running", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                                Text(session.session.workoutName, style = MaterialTheme.typography.titleMedium)
-                            }
+                    AppCard(
+                        onClick = {
+                            if (session.session.workoutId != 0L) onOpenRunningWorkout(session.session.workoutId)
+                        },
+                        eyebrow = "Running", title = session.session.workoutName,
+                        trailing = {
                             Text(
                                 formatElapsed(runningState.elapsedSeconds * 1_000L),
                                 style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace)
                             )
                         }
-                    }
+                    )
                 }
             }
             if (programs.isEmpty() && active == null) {
@@ -62,16 +59,20 @@ fun ProgramListScreen(
                 }
             }
             items(programs, key = { it.id }) { program ->
-                ManageCard(
-                    program.name, countLabel(program.workoutCount, "workout"),
+                AppCard(
+                    title = program.name, subtitle = countLabel(program.workoutCount, "workout"),
                     onClick = {
                         if (active != null && active.session.programId != program.id) pendingProgram = program
                         else { running.openProgram(program.id); onOpenProgram(program.id) }
                     },
-                    actions = listOf(
-                        MenuAction("Rename", { renaming = program }),
-                        MenuAction("Delete", { deleting = program })
-                    )
+                    trailing = {
+                        MoreMenu(
+                            listOf(
+                                MenuAction("Rename", { renaming = program }),
+                                MenuAction("Delete", { deleting = program })
+                            )
+                        )
+                    }
                 )
             }
         }

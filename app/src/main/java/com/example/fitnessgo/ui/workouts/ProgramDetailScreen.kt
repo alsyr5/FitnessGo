@@ -23,7 +23,7 @@ fun ProgramDetailScreen(
     var deleting by remember { mutableStateOf<WorkoutEntity?>(null) }
     var pendingWorkout by remember { mutableStateOf<WorkoutEntity?>(null) }
 
-    AppScreen(title = name, onBack = onBack, floatingActionButton = { AddFab("New workout") { creating = true } }) { padding ->
+    AppScreen(title = name, onBack = onBack, floatingActionButton = { AppFab({ creating = true }, "New workout") }) { padding ->
         if (workouts.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 EmptyState("No workouts yet", "Tap + to add one, for example \"Push Day\".")
@@ -32,13 +32,17 @@ fun ProgramDetailScreen(
             AppList(Modifier.padding(padding)) {
                 items(workouts, key = { it.id }) { workout ->
                     val isActive = active?.session?.workoutId == workout.id
-                    ManageCard(
-                        workout.name, "Tap to edit exercises",
+                    AppCard(
+                        title = workout.name, subtitle = "Tap to edit exercises",
                         onClick = { if (active == null || isActive) onOpenWorkout(workout.id) else pendingWorkout = workout },
-                        actions = listOf(
-                            MenuAction("Rename", { renaming = workout }, !isActive),
-                            MenuAction("Delete", { deleting = workout }, !isActive)
-                        )
+                        trailing = {
+                            MoreMenu(
+                                listOf(
+                                    MenuAction("Rename", { renaming = workout }, !isActive),
+                                    MenuAction("Delete", { deleting = workout }, !isActive)
+                                )
+                            )
+                        }
                     )
                 }
             }

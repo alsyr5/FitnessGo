@@ -1,14 +1,11 @@
 package com.example.fitnessgo.ui.workouts
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.fitnessgo.FitnessGoApp
 import com.example.fitnessgo.data.user.WorkoutEntity
 import com.example.fitnessgo.repository.ProgramRepository
+import com.example.fitnessgo.ui.common.fitnessGoViewModelFactory
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -32,12 +29,8 @@ class ProgramDetailViewModel(
     fun delete(workout: WorkoutEntity) { viewModelScope.launch { repository.deleteWorkout(workout) } }
 
     companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                val app = this[APPLICATION_KEY] as FitnessGoApp
-                val programId = createSavedStateHandle().get<Long>("programId")!!
-                ProgramDetailViewModel(app.container.programRepository, programId)
-            }
+        val Factory = fitnessGoViewModelFactory { app ->
+            ProgramDetailViewModel(app.container.programRepository, createSavedStateHandle().get<Long>("programId")!!)
         }
     }
 }

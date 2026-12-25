@@ -5,12 +5,8 @@ import android.util.Log
 import com.example.fitnessgo.auth.GoogleAuthConfig
 import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseApp
-import com.google.firebase.firestore.DocumentReference
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.ListenerRegistration
-import com.google.firebase.firestore.Source
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.suspendCancellableCoroutine
+import com.google.firebase.firestore.*
+import kotlinx.coroutines.*
 import java.io.Closeable
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -30,62 +26,44 @@ class FirestoreSyncGateway(private val firestore: FirebaseFirestore) : SyncRemot
             val current = state(uid).document("currentProgram").get(Source.SERVER).await()
             val active = state(uid).document("activeWorkout").get(Source.SERVER).await()
             return RemoteSnapshot(
-                programs = programs.documents.mapNotNull { snapshot ->
-                    snapshot.data?.let { FirestoreMappings.programFromMap(it) }
-                        ?.let { snapshot.id to it }
-                },
-                history = history.documents.mapNotNull { snapshot ->
-                    snapshot.data?.let { FirestoreMappings.historyFromMap(it) }
-                        ?.let { snapshot.id to it }
-                },
-                profile = profile.data?.let { FirestoreMappings.profileFromMap(it) },
-                currentProgram = current.data?.let { FirestoreMappings.currentProgramFromMap(it) },
-                activeWorkout = active.data?.let { FirestoreMappings.activeWorkoutFromMap(it) }
+                programs.documents.mapNotNull { s -> s.data?.let { FirestoreMappings.programFromMap(it) }?.let { s.id to it } },
+                history.documents.mapNotNull { s -> s.data?.let { FirestoreMappings.historyFromMap(it) }?.let { s.id to it } },
+                profile.data?.let { FirestoreMappings.profileFromMap(it) },
+                current.data?.let { FirestoreMappings.currentProgramFromMap(it) },
+                active.data?.let { FirestoreMappings.activeWorkoutFromMap(it) }
             )
         } catch (e: CancellationException) {
             throw e
         } catch (e: SyncException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "Firestore fetch failed", e)
-            throw SyncException.Failed(SYNC_FAILED, e)
+            Log.w(TAG, "Firestore fetch failed", e); throw SyncException.Failed(SYNC_FAILED, e)
         }
     }
 
     override suspend fun push(uid: String, write: RemoteWrite) {
         try {
             when (write) {
-                is RemoteWrite.UpsertProgram ->
-                    programs(uid).document(write.syncId).set(FirestoreMappings.programToMap(write.document)).await()
-                is RemoteWrite.DeleteProgram ->
-                    programs(uid).document(write.syncId).delete().await()
-                is RemoteWrite.UpsertHistory ->
-                    history(uid).document(write.syncId).set(FirestoreMappings.historyToMap(write.document)).await()
-                is RemoteWrite.UpsertProfile ->
-                    state(uid).document("profile").set(FirestoreMappings.profileToMap(write.document)).await()
-                is RemoteWrite.UpsertCurrentProgram ->
-                    state(uid).document("currentProgram").set(FirestoreMappings.currentProgramToMap(write.document)).await()
-                is RemoteWrite.UpsertActiveWorkout ->
-                    state(uid).document("activeWorkout").set(FirestoreMappings.activeWorkoutToMap(write.document)).await()
-                is RemoteWrite.DeleteActiveWorkout ->
-                    state(uid).document("activeWorkout").delete().await()
+                is RemoteWrite.UpsertProgram -> programs(uid).document(write.syncId).set(FirestoreMappings.programToMap(write.document)).await()
+                is RemoteWrite.DeleteProgram -> programs(uid).document(write.syncId).delete().await()
+                is RemoteWrite.UpsertHistory -> history(uid).document(write.syncId).set(FirestoreMappings.historyToMap(write.document)).await()
+                is RemoteWrite.UpsertProfile -> state(uid).document("profile").set(FirestoreMappings.profileToMap(write.document)).await()
+                is RemoteWrite.UpsertCurrentProgram -> state(uid).document("currentProgram").set(FirestoreMappings.currentProgramToMap(write.document)).await()
+                is RemoteWrite.UpsertActiveWorkout -> state(uid).document("activeWorkout").set(FirestoreMappings.activeWorkoutToMap(write.document)).await()
+                is RemoteWrite.DeleteActiveWorkout -> state(uid).document("activeWorkout").delete().await()
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "Firestore write failed", e)
-            throw SyncException.Failed(SYNC_FAILED, e)
+            Log.w(TAG, "Firestore write failed", e); throw SyncException.Failed(SYNC_FAILED, e)
         }
     }
 
     override fun observeChanges(uid: String, onChange: () -> Unit): Closeable {
         val registrations = mutableListOf<ListenerRegistration>()
-        fun listen(registration: ListenerRegistration) {
-            registrations += registration
-        }
-        listen(programs(uid).addSnapshotListener { _, error -> if (error == null) onChange() })
-        listen(history(uid).addSnapshotListener { _, error -> if (error == null) onChange() })
-        listen(state(uid).addSnapshotListener { _, error -> if (error == null) onChange() })
+        registrations += programs(uid).addSnapshotListener { _, e -> if (e == null) onChange() }
+        registrations += history(uid).addSnapshotListener { _, e -> if (e == null) onChange() }
+        registrations += state(uid).addSnapshotListener { _, e -> if (e == null) onChange() }
         return Closeable { registrations.forEach { it.remove() } }
     }
 
@@ -96,8 +74,8 @@ class FirestoreSyncGateway(private val firestore: FirebaseFirestore) : SyncRemot
         fun create(context: Context): SyncRemoteGateway? {
             if (!GoogleAuthConfig.hasFirebaseOptions(context)) return null
             return runCatching {
-                val app = FirebaseApp.getApps(context).firstOrNull() ?: FirebaseApp.initializeApp(context)
-                app?.let { FirestoreSyncGateway(FirebaseFirestore.getInstance(it)) }
+                (FirebaseApp.getApps(context).firstOrNull() ?: FirebaseApp.initializeApp(context))
+                    ?.let { FirestoreSyncGateway(FirebaseFirestore.getInstance(it)) }
             }.onFailure { Log.w(TAG, "Cloud Firestore is not available", it) }.getOrNull()
         }
     }
@@ -106,8 +84,6 @@ class FirestoreSyncGateway(private val firestore: FirebaseFirestore) : SyncRemot
 private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { continuation ->
     addOnCompleteListener { task ->
         if (!continuation.isActive) return@addOnCompleteListener
-        val exception = task.exception
-        if (exception != null) continuation.resumeWithException(exception)
-        else continuation.resume(task.result)
+        task.exception?.let { continuation.resumeWithException(it) } ?: continuation.resume(task.result)
     }
 }

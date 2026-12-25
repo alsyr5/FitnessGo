@@ -1,10 +1,7 @@
 package com.example.fitnessgo.ui.profile
 
 import com.example.fitnessgo.sync.SyncUiState
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import com.example.fitnessgo.ui.common.formatTime
 
 /** Everything the account screen renders; no Compose code decides sync wording or availability. */
 data class CloudSyncUiState(
@@ -107,5 +104,4 @@ private fun pendingDetail(count: Int): String =
     "$count pending ${if (count == 1) "change" else "changes"}"
 
 private fun lastSyncedLabel(millis: Long): String =
-    "Last synced " + DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.getDefault())
-        .format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()))
+    "Last synced " + formatTime(millis, "d MMM, HH:mm")

@@ -1,13 +1,10 @@
 package com.example.fitnessgo.ui.list
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.fitnessgo.FitnessGoApp
 import com.example.fitnessgo.data.exercises.ExerciseListItem
 import com.example.fitnessgo.repository.ExerciseRepository
+import com.example.fitnessgo.ui.common.fitnessGoViewModelFactory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
@@ -63,11 +60,6 @@ class ExerciseListViewModel(private val repository: ExerciseRepository) : ViewMo
     fun clearFilters() { filters.value = ExerciseFilters() }
 
     companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                val app = this[APPLICATION_KEY] as FitnessGoApp
-                ExerciseListViewModel(app.container.exerciseRepository)
-            }
-        }
+        val Factory = fitnessGoViewModelFactory { app -> ExerciseListViewModel(app.container.exerciseRepository) }
     }
 }
