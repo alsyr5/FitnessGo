@@ -12,8 +12,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.fitnessgo.data.user.LoggedSetEntity
 import com.example.fitnessgo.data.user.SessionWithSets
-import com.example.fitnessgo.sync.SyncUiState
 import com.example.fitnessgo.ui.common.*
+import com.example.fitnessgo.ui.profile.CloudStatusRow
 import com.example.fitnessgo.ui.profile.SyncViewModel
 import com.example.fitnessgo.ui.theme.Spacing
 import java.time.Instant
@@ -30,7 +30,7 @@ fun ProgressScreen(
     val workoutDates by viewModel.workoutDates.collectAsStateWithLifecycle()
     val summary by viewModel.summary.collectAsStateWithLifecycle()
     val sessions by viewModel.daySessions.collectAsStateWithLifecycle()
-    val sync by syncViewModel.sync.collectAsStateWithLifecycle()
+    val syncUi by syncViewModel.uiState.collectAsStateWithLifecycle()
     val collapse = remember { CalendarCollapseState() }
     val listState = rememberLazyListState()
     val connection = remember(collapse, listState) { collapse.connection(listState) }
@@ -43,7 +43,7 @@ fun ProgressScreen(
         }
     ) { padding ->
         Column(Modifier.padding(padding).nestedScroll(connection)) {
-            ProgressSyncRow(sync, syncViewModel::syncNow)
+            CloudStatusRow(syncUi.progress, syncViewModel::syncNow)
             CalendarPanel(
                 selected, workoutDates, collapse, viewModel::select,
                 viewModel::shiftMonths, viewModel::shiftWeeks, viewModel::today
@@ -65,33 +65,6 @@ fun ProgressScreen(
                 } else {
                     items(sessions, key = { it.session.id }) { SessionCard(it) }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProgressSyncRow(sync: SyncUiState, onSyncNow: () -> Unit) {
-    val linked = sync as? SyncUiState.Linked ?: return
-    val label = when {
-        linked.running -> "Cloud sync · Syncing…"
-        linked.error != null -> "Cloud sync · Failed"
-        linked.pendingCount > 0 -> "Cloud sync · Saved here, waiting to sync"
-        else -> "Cloud sync · Up to date"
-    }
-    Row(
-        Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.sm, top = Spacing.xs),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (linked.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
-        )
-        if (linked.error != null || linked.pendingCount > 0) {
-            TextButton(onClick = onSyncNow, enabled = !linked.running) {
-                Text(if (linked.error != null) "Retry" else "Sync now")
             }
         }
     }
