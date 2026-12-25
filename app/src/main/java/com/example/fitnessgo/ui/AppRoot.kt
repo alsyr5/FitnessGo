@@ -1,13 +1,10 @@
 package com.example.fitnessgo.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -17,11 +14,11 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import com.example.fitnessgo.ui.common.AppScreen
-import com.example.fitnessgo.ui.common.EmptyState
 import com.example.fitnessgo.ui.common.RunningWorkoutViewModel
 import com.example.fitnessgo.ui.detail.ExerciseDetailScreen
 import com.example.fitnessgo.ui.navigation.Routes
 import com.example.fitnessgo.ui.navigation.Tab
+import com.example.fitnessgo.ui.profile.AccountScreen
 import com.example.fitnessgo.ui.progress.ProgressScreen
 import com.example.fitnessgo.ui.updates.LibraryUpdateScreen
 import com.example.fitnessgo.ui.workouts.*
@@ -74,7 +71,7 @@ fun AppRoot() {
                 ) { ExerciseDetailScreen(onBack = { navController.popBackStack() }) }
             }
             composable(Tab.Progress.route) { ProgressScreen() }
-            composable(Tab.Profile.route) { PlaceholderScreen(Tab.Profile.label) }
+            composable(Tab.Profile.route) { AccountScreen() }
             composable(Tab.Updates.route) { LibraryUpdateScreen() }
         }
     }
@@ -98,12 +95,5 @@ private fun AppBottomBar(navController: NavHostController, selectedTab: Tab?) {
                 icon = { Icon(tab.icon, tab.label) }, label = { Text(tab.label) }
             )
         }
-    }
-}
-
-@Composable
-private fun PlaceholderScreen(title: String) = AppScreen(title) { padding ->
-    Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-        EmptyState("Coming soon", "This section is not available yet.")
     }
 }

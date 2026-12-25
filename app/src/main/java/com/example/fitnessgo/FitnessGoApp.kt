@@ -4,6 +4,11 @@ import android.app.Application
 import android.content.Context
 import android.util.Log
 import androidx.room.Room
+import com.example.fitnessgo.auth.AuthService
+import com.example.fitnessgo.auth.CredentialManagerGoogleSignInClient
+import com.example.fitnessgo.auth.FirebaseAuthService
+import com.example.fitnessgo.auth.GoogleAuthConfig
+import com.example.fitnessgo.auth.GoogleSignInClient
 import com.example.fitnessgo.data.exercises.ExerciseHolder
 import com.example.fitnessgo.data.user.LoggedSetEntity
 import com.example.fitnessgo.data.user.MIGRATION_1_2
@@ -76,4 +81,9 @@ class AppContainer(context: Context) {
     )
     val updateRepository: UpdateRepository =
         LocalUpdateRepository(context, localGateway, exerciseHolder, gatewayLog)
+
+    // Firebase Authentication is optional. Without generated Firebase resources, it remains inactive.
+    val authService: AuthService? = FirebaseAuthService.create(context)
+    val googleSignInClient: GoogleSignInClient = CredentialManagerGoogleSignInClient()
+    val authServerClientId: String? = GoogleAuthConfig.serverClientId(context)
 }
